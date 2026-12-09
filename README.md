@@ -1,60 +1,139 @@
-# Dotfiles
+<div align="center">
 
-A desktop for a small laptop: Apple's calm, Material's shapes, and colors from your wallpaper.
-Built on [Hyprland](https://hypr.land) and [Quickshell](https://quickshell.org), tuned for an Acer Chromebook 311 (2 cores, 4 GB of memory).
+<img src="docs/banner.webp" alt="dotfiles: a calm desktop for a small laptop" width="100%">
 
-![The desktop with both panels open](docs/panels.png)
+<br><br>
+
+<a href="https://hypr.land"><img src="https://img.shields.io/badge/Hyprland-0.55+-b1c5ff?style=for-the-badge&labelColor=121318" alt="Hyprland 0.55 or newer"></a>
+<a href="https://quickshell.org"><img src="https://img.shields.io/badge/Quickshell-QML-b1c5ff?style=for-the-badge&labelColor=121318" alt="Built with Quickshell"></a>
+<a href="https://archlinux.org"><img src="https://img.shields.io/badge/Arch-Linux-b1c5ff?style=for-the-badge&labelColor=121318" alt="For Arch Linux"></a>
+
+**Apple's calm, Material's shapes, and whatever colors your wallpaper brings.**
+<br>
+Made to feel good on an 11-inch Chromebook with two cores and 4 GB of memory.
+
+[Try it](#try-it) · [Shortcuts](#shortcuts) · [Make it yours](#make-it-yours) · [How it stays light](#how-it-stays-light)
+
+</div>
+
+<br>
+
+## Pick a wallpaper, get a desktop
+
+Panels, icons, terminal, folders and apps all recolor themselves. Nothing keeps running afterward.
+
+<img src="docs/themes.webp" alt="The same desktop in four wallpapers: blue lake, orange sunset, pink dunes, green forest" width="100%">
+
+<br>
+
+## Everything lives in the island
+
+<table>
+<tr>
+<td width="50%"><img src="docs/dock.webp" alt="The dock dropping out of the island"><br><b>Hold Super</b> and the dock drops out.</td>
+<td width="50%"><img src="docs/music.webp" alt="Music controls in the island"><br><b>Click it</b> for whatever's playing.</td>
+</tr>
+<tr>
+<td><img src="docs/capture.webp" alt="Screenshot options in the island"><br><b>Screenshots and recordings</b> of the screen, a window or an area.</td>
+<td><img src="docs/power.webp" alt="The power menu in the island"><br><b>Power, Wi-Fi, Bluetooth and sound</b> open here too.</td>
+</tr>
+</table>
+
+<br>
+
+## And the rest
+
+<table>
+<tr>
+<td width="50%"><img src="docs/panels.webp" alt="Both side panels open"><br><b>Two panels, one shortcut.</b> Settings on the left; notifications, a timer and the calendar on the right.</td>
+<td width="50%"><img src="docs/search.webp" alt="Search showing results"><br><b>Search that starts empty.</b> Apps, files, settings, math and the web.</td>
+</tr>
+<tr>
+<td><img src="docs/settings.webp" alt="The Settings app"><br><b>A real Settings app.</b> 21 pages, so you never open a config file.</td>
+<td><img src="docs/lock.webp" alt="The lock screen"><br><b>A quiet lock screen.</b> Stays locked even if the shell crashes.</td>
+</tr>
+</table>
+
+<br>
 
 ## Try it
 
-It installs next to your current desktop (including Omarchy) as a second choice on the login screen.
+It installs **next to** your current desktop, Omarchy included, as a second choice on the login screen.
 
 ```sh
 git clone https://github.com/vsiskind/dotfiles.git ~/dotfiles
 ~/dotfiles/install.sh
 ```
 
-Changed your mind? `~/dotfiles/uninstall.sh` puts things back.
+Then log out and choose **Rice**.
 
-## Using it
+<table>
+<tr><td><b>Update</b></td><td><code>git -C ~/dotfiles pull</code>, then log out and back in</td></tr>
+<tr><td><b>Remove</b></td><td><code>~/dotfiles/uninstall.sh</code></td></tr>
+<tr><td><b>Stuck?</b></td><td><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Backspace</kbd> exits to the login screen</td></tr>
+</table>
 
-On a Chromebook, Super is the Search key.
+<br>
 
-| Keys | What happens |
-|---|---|
-| Tap Super | Search: apps, files, settings, math, the web |
-| Hold Super | Dock |
-| Super + A | Both panels |
-| Super + S | Screenshot or recording |
-| Super + V | Clipboard history |
-| Super + M | Music |
-| Super + K | Switch keyboard language |
-| Super + I | Settings |
-| Super + P | Power |
-| Super + L | Lock |
-| Super + Shift + W | Wallpaper |
-| Super + Return | Terminal |
-| Super + W or Q | Close window |
-| Super + F / T / J | Full screen / float / change split |
-| Super + arrows | Move between windows (add Shift to swap them) |
-| Super + 1 to 9 | Workspaces (add Shift to move a window there) |
-| Ctrl + Alt + Backspace | Emergency exit |
+## Shortcuts
 
-Everything else is in the Settings app. Nothing needs a config file.
+On a Chromebook, <kbd>Super</kbd> is the Search key.
 
-## What's inside
+| | | | |
+|---|---|---|---|
+| Tap <kbd>Super</kbd> | Search | <kbd>Super</kbd> <kbd>Enter</kbd> | Terminal |
+| Hold <kbd>Super</kbd> | Dock | <kbd>Super</kbd> <kbd>W</kbd> | Close window |
+| <kbd>Super</kbd> <kbd>A</kbd> | Both panels | <kbd>Super</kbd> <kbd>F</kbd> | Full screen |
+| <kbd>Super</kbd> <kbd>S</kbd> | Screenshot | <kbd>Super</kbd> <kbd>T</kbd> | Float window |
+| <kbd>Super</kbd> <kbd>V</kbd> | Clipboard history | <kbd>Super</kbd> <kbd>J</kbd> | Change the split |
+| <kbd>Super</kbd> <kbd>M</kbd> | Music | <kbd>Super</kbd> <kbd>←↑↓→</kbd> | Move between windows |
+| <kbd>Super</kbd> <kbd>K</kbd> | Keyboard language | <kbd>Super</kbd> <kbd>Shift</kbd> <kbd>←↑↓→</kbd> | Swap windows |
+| <kbd>Super</kbd> <kbd>I</kbd> | Settings | <kbd>Super</kbd> <kbd>1</kbd>–<kbd>9</kbd> | Go to a workspace |
+| <kbd>Super</kbd> <kbd>L</kbd> | Lock | <kbd>Super</kbd> <kbd>Shift</kbd> <kbd>1</kbd>–<kbd>9</kbd> | Send a window there |
+| <kbd>Super</kbd> <kbd>Tab</kbd> | Next workspace | <kbd>Alt</kbd> <kbd>Tab</kbd> | Next window |
+| <kbd>Super</kbd> <kbd>Shift</kbd> <kbd>F</kbd> | Files | <kbd>Super</kbd> <kbd>-</kbd> <kbd>=</kbd> | Narrower, wider |
+| <kbd>Super</kbd> <kbd>Shift</kbd> <kbd>B</kbd> | Browser | <kbd>Super</kbd> drag | Move a window |
+| <kbd>Super</kbd> <kbd>P</kbd> | Power | <kbd>Super</kbd> <kbd>Shift</kbd> <kbd>W</kbd> | Wallpaper |
+
+They're all listed in **Settings → Keyboard**. To add one, use **Your shortcuts** there: press any keys, then choose an app, an action or a command.
+
+<br>
+
+## Make it yours
+
+- **Wallpapers:** drop pictures into `Pictures/Wallpapers`.
+- **Panels:** add, remove, reorder and swap what's in them.
+- **Top-left icon:** pick a symbol, or use your own letter.
+- **Colors:** follow the wallpaper or choose an accent, in dark or light.
+- **Moving to another computer?** Settings → Backup saves everything to one file.
+
+<br>
+
+## How it stays light
+
+- **One program** draws the bar, island, panels, search, lock screen, notifications and wallpaper.
+- **No blur and no shadows behind windows**, the two effects small graphics chips struggle with most.
+- **Nothing polls.** Usage meters only run while a panel is open, and Wi-Fi only scans while you're looking at the list.
+- **Colors and icons are made once** when the wallpaper changes, then just read from disk.
+
+<details>
+<summary><b>What's in the box</b></summary>
+<br>
 
 | Folder | What it is |
 |---|---|
-| `shell` | Everything you see: bar, island, panels, search, lock screen, Settings |
-| `hypr` | Window manager setup; reads its options from the Settings app |
-| `bin` | Small helpers: recoloring, recording, starting the session |
-| `wallpapers` | Four to start with; add yours to `Pictures/Wallpapers` |
-| `tests` | Runs the real shell in an Arch Linux container and photographs it: `tests/run.sh` |
+| [`shell`](shell) | Everything you see |
+| [`hypr`](hypr) | Window manager setup; reads its options from the Settings app |
+| [`bin`](bin) | Small helpers: recoloring, recording, starting the session |
+| [`wallpapers`](wallpapers) | Four to start with |
+| [`tests`](tests) | Runs the real shell in an Arch Linux container: `tests/quick.sh` |
 
-## Credits
+</details>
 
-- App icons: [MacOS-Like](https://github.com/Scrimas/MacOS-Like) by Scrimas, from [MacTahoe](https://github.com/vinceliuice/MacTahoe-icon-theme) by vinceliuice (GPL-3.0). Downloaded by the installer, not included here.
-- Symbols: [Framework7 Icons](https://framework7.io/icons/) (MIT).
-- Twilight lake: "Sapphire Twilight" by Jeff P. Alpine sunset: "Alpenglow on Lake McDonald" by GlacierNPS. Both [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), cropped, from Wikimedia Commons. Rose dunes and Foggy forest: U.S. National Park Service, public domain.
-- Ideas from [Serpantinum](https://github.com/ilyamiro/serpantinum), [thelerp/mac](https://github.com/thelerp/mac), Nucleus and Dynamite. No code was copied.
+<br>
+
+## Thanks
+
+App icons are [MacOS-Like](https://github.com/Scrimas/MacOS-Like) by Scrimas, built on [MacTahoe](https://github.com/vinceliuice/MacTahoe-icon-theme) by vinceliuice (GPL-3.0, downloaded by the installer). Symbols are [Framework7 Icons](https://framework7.io/icons/) (MIT). Ideas came from [Serpantinum](https://github.com/ilyamiro/serpantinum), [thelerp/mac](https://github.com/thelerp/mac), Nucleus and Dynamite.
+
+<sub>Photos: "Sapphire Twilight" by Jeff P and "Alpenglow on Lake McDonald" by GlacierNPS, both <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a> and cropped, from Wikimedia Commons. Rose dunes and Foggy forest: U.S. National Park Service, public domain. Pictures here were taken in a test container with sample data.</sub>

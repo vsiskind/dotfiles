@@ -18,7 +18,7 @@ FloatingWindow {
     property string waiting: ""     // shortcut being changed
     property string note: ""
 
-    // Rows: ["tog", key, label]  ["seg", key, label, options]  ["sl", key, label, from, to, unit]  ["key", key, label]  ["own", block, arg]
+    // Rows: ["tog", key, label]  ["seg", key, label, options]  ["sl", key, label, from, to, unit]  ["key", key, label]  ["fix", "", label, keys]  ["own", block, arg]
     readonly property var pages: ({
         "Wallpaper and color": ["paintbrush_fill", "Look", [
             ["Wallpaper", [["own", "Walls"], ["seg", "reveal", "Change animation", ["Circle", "Fade"]]]],
@@ -54,7 +54,11 @@ FloatingWindow {
         "Sound": ["speaker_2_fill", "Device", [["Output", [["own", "Sound"]]]]],
         "Keyboard": ["keyboard", "Device", [
             ["Languages", [["own", "ListEdit", "layouts"]]], ["Typing", [["sl", "keyRepeat", "Repeat speed", 10, 60, " per s"]]],
-            ["Shortcuts", [["key", "keySide", "Panels"], ["key", "keyClip", "Clipboard"], ["key", "keyMusic", "Music"], ["key", "keyShot", "Screenshot"], ["key", "keyPower", "Power"], ["key", "keyLang", "Switch language"], ["key", "keySettings", "Settings"], ["key", "keyPick", "Wallpaper"], ["key", "keyLock", "Lock"]]]]],
+            ["Your shortcuts", [["own", "Shortcuts"]]],
+            ["Shortcuts", [["key", "keySide", "Panels"], ["key", "keyClip", "Clipboard"], ["key", "keyMusic", "Music"], ["key", "keyShot", "Screenshot"], ["key", "keyPower", "Power"], ["key", "keyLang", "Switch language"], ["key", "keySettings", "Settings"], ["key", "keyPick", "Wallpaper"], ["key", "keyLock", "Lock"]]],
+            ["Apps", [["fix", "", "Search", "Tap Super, or Super + Space"], ["fix", "", "Dock", "Hold Super"], ["fix", "", "Terminal", "Super + Enter"], ["fix", "", "Files", "Super + Shift + F"], ["fix", "", "Browser", "Super + Shift + B"]]],
+            ["Windows", [["fix", "", "Close", "Super + W"], ["fix", "", "Full screen", "Super + F"], ["fix", "", "Float", "Super + T"], ["fix", "", "Change the split", "Super + J"], ["fix", "", "Move between windows", "Super + Arrows"], ["fix", "", "Swap windows", "Super + Shift + Arrows"], ["fix", "", "Next window", "Alt + Tab"], ["fix", "", "Narrower or wider", "Super + - or ="], ["fix", "", "Drag a window", "Super + Click"], ["fix", "", "Resize a window", "Super + Right click"]]],
+            ["Workspaces", [["fix", "", "Go to workspace 1 to 10", "Super + 1 to 0"], ["fix", "", "Send a window there", "Super + Shift + 1 to 0"], ["fix", "", "Next workspace", "Super + Tab"], ["fix", "", "Previous workspace", "Super + Shift + Tab"], ["fix", "", "Emergency exit", "Ctrl + Alt + Backspace"]]]]],
         "Trackpad": ["hand_draw_fill", "Device", [["Pointer", [["sl", "pointerSpeed", "Speed", 0, 100, "%"], ["tog", "tapClick", "Tap to click"], ["tog", "naturalScroll", "Natural scrolling"]]], ["Three-finger swipe", [["tog", "swipeWorkspaces", "Left or right: switch workspace"], ["tog", "swipePanels", "Down: open panels"]]]]],
         "Power": ["power", "Device", [["When idle", [["sl", "dimMinutes", "Dim the screen after", 1, 15, " min"], ["sl", "sleepMinutes", "Lock and sleep after", 2, 60, " min"]]], ["Power button", [["seg", "powerKey", "Pressing it", ["Show menu", "Sleep", "Nothing"]]]], ["Battery", [["sl", "saverAt", "Turn on battery saver at", 5, 50, "%"]]]]],
         "Default apps": ["square_stack_3d_up_fill", "System", [["Open with", [["own", "DefaultApps"]]]]],
@@ -62,7 +66,7 @@ FloatingWindow {
     })
     readonly property var names: Object.keys(pages)
     readonly property string page: pages[Ui.settingsPage] ? Ui.settingsPage : names[0]
-    readonly property var shortcuts: pages["Keyboard"][2][2][1].map(r => r[1])
+    readonly property var shortcuts: pages["Keyboard"][2].find(s => s[0] === "Shortcuts")[1].map(r => r[1])
     // What is on the right: one page, or everything matching the search
     readonly property var sections: {
         const q = query.trim().toLowerCase();
@@ -86,7 +90,7 @@ FloatingWindow {
             const k = e.text.toUpperCase();
             if (!/^[A-Z]$/.test(k)) return;
             const used = root.waiting !== "keyPick" && root.shortcuts.find(s => s !== root.waiting && s !== "keyPick" && Config.o[s] === k);
-            if (used || (root.waiting !== "keyPick" && ["Q", "W", "T", "F", "J"].includes(k))) { root.note = "Super + " + k + " is already used. Press another letter."; return; }
+            if (used || ((root.waiting === "keyPick" ? ["B", "F"] : ["W", "T", "F", "J"]).includes(k))) { root.note = (root.waiting === "keyPick" ? "Super + Shift + " : "Super + ") + k + " is already used. Press another letter."; return; }
             Config.set(root.waiting, k);
             root.waiting = root.note = "";
         }

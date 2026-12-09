@@ -45,9 +45,9 @@ Item {
     MouseArea {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
+        preventStealing: true
         function go(x) { root.moved(root.from + Math.max(0, Math.min(1, x / width)) * (root.to - root.from)); }
         onPressed: e => go(e.x)
         onPositionChanged: e => { if (pressed) go(e.x); }
-        onWheel: e => root.step(e.angleDelta.y > 0 ? 1 : -1)
     }
 }

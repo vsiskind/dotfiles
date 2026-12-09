@@ -8,7 +8,7 @@ local state = (os.getenv("XDG_STATE_HOME") or (home .. "/.local/state")) .. "/ri
 local c = {
     gap = 8, radius = 14, border = 2, dim = false, layout = "Split evenly", motion = "Lively", speed = 100, ws_motion = "Slide", hold = 260,
     layouts = "us,latam", repeat_rate = 30, tap = true, natural = true, pointer = 50, swipe_ws = true, swipe_panels = true, power_key = "Show menu",
-    accent = "rgba(b0c8f7ff)", outline = "rgba(2a2e38ff)",
+    binds = {}, accent = "rgba(b0c8f7ff)", outline = "rgba(2a2e38ff)",
     keys = { side = "A", clip = "V", music = "M", shot = "S", power = "P", lang = "K", settings = "I", pick = "W", lock = "L" },
 }
 local ok, saved = pcall(dofile, state .. "/hypr.lua")
@@ -100,7 +100,7 @@ for _, key in ipairs({ "Super_L", "Super_R" }) do
     end, { ignore_mods = true, non_consuming = true })
     hl.bind("SUPER + " .. key, function()
         super.press = super.press + 1
-        if super.dock then hl.dispatch(shell("dockEnd")) elseif not super.used then hl.dispatch(shell("search")) end
+        if super.dock then hl.dispatch(shell("dockEnd")) elseif not super.used then hl.dispatch(shell("tap")) end
         super.used, super.dock = true, false
     end, { release = true, ignore_mods = true, non_consuming = true, transparent = true })
 end
@@ -116,12 +116,10 @@ bind("SUPER + " .. c.keys.lang, shell("lang"))
 bind("SUPER + " .. c.keys.settings, shell("settings"))
 bind("SUPER + " .. c.keys.lock, shell("lock"))
 bind("SUPER + SHIFT + " .. c.keys.pick, shell("pick"))
-bind("Print", shell("shot"))
 
 -- Windows (the same as Omarchy where possible)
 local term = "foot -c " .. state .. "/foot.ini"
 bind("SUPER + RETURN", hl.dsp.exec_cmd(term))
-bind("SUPER + Q", hl.dsp.window.close())
 bind("SUPER + W", hl.dsp.window.close())
 bind("SUPER + T", hl.dsp.window.float({ action = "toggle" }))
 bind("SUPER + F", hl.dsp.window.fullscreen({ mode = "fullscreen" }))
@@ -164,6 +162,21 @@ hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), always)
 hl.bind("switch:on:Lid Switch", shell("lock"), always)
 if c.power_key == "Show menu" then hl.bind("XF86PowerOff", shell("power"))
 elseif c.power_key == "Sleep" then hl.bind("XF86PowerOff", hl.dsp.exec_cmd("systemctl suspend"), always) end
+
+-- Your own shortcuts, from the Settings app
+local window_actions = {
+    ["win:close"] = hl.dsp.window.close(), ["win:fullscreen"] = hl.dsp.window.fullscreen({ mode = "fullscreen" }), ["win:float"] = hl.dsp.window.float({ action = "toggle" }),
+    ["win:next"] = hl.dsp.window.cycle_next(), ["win:wsnext"] = hl.dsp.focus({ workspace = "e+1" }), ["win:wsprev"] = hl.dsp.focus({ workspace = "e-1" }),
+}
+for _, b in ipairs(c.binds) do
+    if type(b) == "table" and type(b.keys) == "string" and type(b.value) == "string" and b.keys:match("^[%u +]*code:%d+$") then
+        local action
+        if b.kind == "run" then action = hl.dsp.exec_cmd(b.value)
+        elseif b.kind == "app" and b.value:match("^[%w._-]+$") then action = hl.dsp.exec_cmd("qs -c rice ipc call ui launch " .. b.value)
+        elseif b.kind == "do" then action = window_actions[b.value] or (b.value:match("^%a+$") and shell(b.value)) end
+        if action then pcall(bind, b.keys, action) end
+    end
+end
 
 -- Trackpad
 if c.swipe_ws then hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" }) end

@@ -20,24 +20,29 @@ Scope {
         implicitWidth: Config.o.panelWidth + 16
         exclusionMode: ExclusionMode.Normal
         color: "transparent"
-        visible: open || slide.running
+        // Shown from the moment it opens until the slide out has finished
+        property bool shown: false
+        visible: shown
+        onOpenChanged: if (open) { gone.stop(); shown = true; } else gone.restart()
+        Component.onCompleted: if (open) shown = true
+        Timer { id: gone; interval: Theme.t3 + 80; onTriggered: win.shown = false }
         WlrLayershell.namespace: "rice-panel"
         WlrLayershell.layer: WlrLayer.Top
         WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
-        mask: Region { item: box; radius: box.radius }
+        mask: Region { x: 0; y: 0; width: win.open ? win.width : 0; height: win.open ? win.height : 0 }
 
         Rectangle {
             id: box
             y: 8
             width: Config.o.panelWidth; height: parent.height - 16
-            x: win.open ? 8 : win.onLeft ? -Config.o.panelWidth - 24 : Config.o.panelWidth + 40
+            x: win.open && win.backingWindowVisible ? 8 : win.onLeft ? -Config.o.panelWidth - 24 : Config.o.panelWidth + 40
             radius: Theme.panelRadius
             color: Theme.p
             border { width: 1; color: Theme.line }
-            Behavior on x { NumberAnimation { id: slide; duration: Theme.t3; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
+            Behavior on x { NumberAnimation { duration: Theme.t3; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
             focus: true
             Keys.onEscapePressed: Ui.closeAll()
-            Cards { anchors { fill: parent; margins: 10 } names: win.cards; live: win.visible }
+            Cards { anchors { fill: parent; margins: 10 } names: win.cards }
         }
     }
 
@@ -47,13 +52,13 @@ Scope {
     // A click anywhere else closes the panels.
     HyprlandFocusGrab {
         id: grab
-        onCleared: if (Ui.pop !== "search") Ui.side = ""
+        onCleared: if (Ui.pop !== "search") { Ui.side = ""; if (Ui.menuOpen) Ui.showIsland("", 0); }
     }
-    Connections {
-        target: Ui
-        function onSideChanged() {
-            if (Ui.side) grab.windows = [l.item, r.item, ...root.others].filter(Boolean);
-            grab.active = Ui.side !== "";
-        }
+    readonly property bool wanted: Ui.side !== "" || Ui.menuOpen
+    onWantedChanged: {
+        if (wanted) grab.windows = [l.item, r.item, ...root.others].filter(Boolean);
+        grab.active = wanted;
     }
+    // Search takes over for a moment; afterwards, watch for outside clicks again
+    Connections { target: Ui; function onPopChanged() { if (!Ui.pop && root.wanted) grab.active = true; } }
 }

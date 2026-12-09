@@ -15,7 +15,7 @@ PanelWindow {
     color: "transparent"
     WlrLayershell.namespace: "rice-island"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: ["wifi", "capture", "power"].includes(view) ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: view === "capture" ? WlrKeyboardFocus.Exclusive : Ui.menuOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     mask: Region { item: shape; radius: shape.radius }
 
     readonly property string view: Ui.island

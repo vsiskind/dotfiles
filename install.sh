@@ -18,7 +18,7 @@ link=$config/quickshell/rice
 if [ -e "$link" ] && [ ! -L "$link" ]; then stop "$link already exists and isn't ours. Move it away first."; fi
 
 packages=(quickshell hyprland matugen foot grim wf-recorder wl-clipboard cliphist librsvg python-pillow inter-font ttf-jetbrains-mono
-    libqalculate brightnessctl playerctl upower libnotify fd hyprsunset hyprpolkitagent xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
+    libqalculate brightnessctl playerctl upower libnotify fd hyprsunset hyprpolkitagent bluez bluez-utils xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
     qt6-svg qt6-imageformats qt6-wayland adw-gtk-theme nautilus papers loupe gnome-text-editor gnome-calculator mpv satty)
 pacman -Qq tlp >/dev/null 2>&1 || packages+=(power-profiles-daemon)
 mapfile -t missing < <(pacman -T "${packages[@]}" || true)
@@ -65,6 +65,8 @@ ln -sfn "$repo/shell" "$link"
 DCONF_PROFILE="$repo/theme/dconf-profile" "$repo/bin/rice-theme" || echo "Colors will be set on first start."
 # Nautilus brings a file indexer that slows down small laptops
 systemctl --user mask localsearch-3.service localsearch-control-3.service >/dev/null 2>&1 || true
+
+sudo systemctl enable --now bluetooth.service || echo "Bluetooth could not be turned on."
 
 say "5 of 5  The login screen"
 sudo tee /usr/share/wayland-sessions/rice.desktop >/dev/null <<EOF

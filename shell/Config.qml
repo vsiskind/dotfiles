@@ -128,6 +128,7 @@ Singleton {
         property int pointerSpeed: 50
         property bool swipeWorkspaces: true
         property bool swipePanels: true
+        property var binds: []      // your own shortcuts; see settings/blocks/Shortcuts.qml
         property string keySide: "A"
         property string keyClip: "V"
         property string keyMusic: "M"

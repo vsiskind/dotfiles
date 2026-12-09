@@ -15,7 +15,9 @@ PanelWindow {
     implicitHeight: 20 + 66 + 52 * 8
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
-    visible: open || fade.running
+    property bool shown: open
+    visible: shown
+    Timer { id: gone; interval: Theme.t2 + 80; onTriggered: root.shown = false }
     WlrLayershell.namespace: "rice-search"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: open ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
@@ -27,7 +29,7 @@ PanelWindow {
     property var clips: []
     readonly property var engines: ({ DuckDuckGo: "https://duckduckgo.com/?q=", Google: "https://www.google.com/search?q=", Brave: "https://search.brave.com/search?q=", Startpage: "https://www.startpage.com/do/search?q=" })
 
-    onOpenChanged: if (open) begin()
+    onOpenChanged: if (open) { gone.stop(); shown = true; begin(); } else gone.restart()
     Connections { target: Ui; function onClipChanged() { if (root.open) root.begin(); } }
     Component.onCompleted: if (open) begin()
     function begin() {
@@ -117,7 +119,7 @@ PanelWindow {
         clip: true
         Behavior on height { NumberAnimation { duration: Theme.t2; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
         Behavior on y { NumberAnimation { duration: Theme.t2; easing.type: Easing.BezierSpline; easing.bezierCurve: Theme.ease } }
-        Behavior on opacity { NumberAnimation { id: fade; duration: Theme.t1 } }
+        Behavior on opacity { NumberAnimation { duration: Theme.t1 } }
 
         Icon { x: 22; y: 21; name: Ui.clip ? "doc_on_clipboard_fill" : "search"; size: 24; color: Theme.m }
         TextInput {

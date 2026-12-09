@@ -14,11 +14,8 @@ Singleton {
     function dispatch(lua: string): void { Hyprland.dispatch(lua); }
     function workspace(id: int): void { dispatch("hl.dsp.focus({ workspace = " + id + " })"); Ui.pop = ""; }
     readonly property int current: Hyprland.focusedWorkspace?.id ?? 1
-    readonly property var workspaces: {
-        const list = Hyprland.workspaces.values.filter(w => w.id > 0).map(w => w.id);
-        if (!list.includes(current)) list.push(current);
-        return list.sort((x, y) => x - y);
-    }
+    // Always at least four, so the row does not jump when you visit an empty one
+    readonly property int workspaceCount: Math.max(4, Math.min(10, current), ...Hyprland.workspaces.values.filter(w => w.id > 0 && w.id <= 10).map(w => w.id))
     // Windows of a workspace as rectangles from 0 to 1, for the little layout maps
     function tiles(id: int): var {
         const ws = Hyprland.workspaces.values.find(w => w.id === id), mon = ws?.monitor;
@@ -98,9 +95,11 @@ Singleton {
     function clearNotes(): void { for (const n of [...server.trackedNotifications.values]) n.dismiss(); }
     function noteIcon(n): string {
         if (!n) return icon("");
-        if (n.image) return n.image;
+        // Pictures come as they are; icon names go through our own themed icons
+        const named = /^image:\/\/icon\/([^?]+)/.exec(n.image || "");
+        if (n.image && !named) return n.image;
         const e = n.desktopEntry ? app(n.desktopEntry) : DesktopEntries.heuristicLookup(n.appName);
-        return icon(e?.icon || n.appIcon || "preferences-system-notifications");
+        return icon(e?.icon || (named && named[1]) || n.appIcon) || icon("preferences-system-notifications");
     }
     function openNote(n): void {
         const a = n?.actions.find(x => x.identifier === "default");
@@ -169,6 +168,7 @@ Singleton {
             "motion = " + q(o.motion), "speed = " + n(o.speed), "ws_motion = " + q(o.wsMotion), "hold = " + n(o.holdMs),
             "layouts = " + q(o.layouts.join(",")), "repeat_rate = " + n(o.keyRepeat), "tap = " + b(o.tapClick), "natural = " + b(o.naturalScroll), "pointer = " + n(o.pointerSpeed),
             "swipe_ws = " + b(o.swipeWorkspaces), "swipe_panels = " + b(o.swipePanels), "power_key = " + q(o.powerKey),
+            "binds = {" + o.binds.map(s => { const p = s.split("|"), lua = v => '"' + String(v).replace(/[\x00-\x1f\x7f]/g, " ").replace(/[\\"]/g, "\\$&") + '"'; return "{ keys = " + lua(p[0]) + ", kind = " + lua(p[2] ?? "") + ", value = " + lua(p.slice(3).join("|")) + " }"; }).join(", ") + "}",
             "accent = " + hex(Theme.a), "outline = " + hex(Theme.c2),
             "keys = { side = " + q(o.keySide) + ", clip = " + q(o.keyClip) + ", music = " + q(o.keyMusic) + ", shot = " + q(o.keyShot) + ", power = " + q(o.keyPower) + ", lang = " + q(o.keyLang) + ", settings = " + q(o.keySettings) + ", pick = " + q(o.keyPick) + ", lock = " + q(o.keyLock) + " }"
         ].join(",\n  ") + "\n}\n";

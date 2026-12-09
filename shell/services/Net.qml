@@ -66,10 +66,31 @@ Singleton {
         const all = adapter ? adapter.devices.values.filter(d => d.name && (d.paired || scanningBt)) : [];
         return all.sort((x, y) => y.connected - x.connected || y.paired - x.paired).slice(0, 6);
     }
-    readonly property string btNote: !adapter ? "None" : !bt ? "Off" : devices.find(d => d.connected)?.name ?? "On"
+    readonly property string btNote: turningOn.running ? "Turning on" : btError ? "Can't turn on" : !adapter ? "None" : !bt ? "Off" : devices.find(d => d.connected)?.name ?? "On"
     readonly property bool scanningBt: Ui.island === "bluetooth" || (Ui.settings && Ui.settingsPage === "Bluetooth")
-    onScanningBtChanged: if (adapter && bt) adapter.discovering = scanningBt
-    function setBt(on: bool): void { if (adapter) adapter.enabled = on; }
+    onScanningBtChanged: scanBt()
+    onBtChanged: { if (bt) btError = ""; scanBt(); }
+    function scanBt(): void { if (adapter && bt && adapter.discovering !== scanningBt) adapter.discovering = scanningBt; }
+    property string btError: ""
+    function setBt(on: bool): void {
+        btError = "";
+        if (on) turningOn.running = true;
+        else { turningOn.running = false; if (adapter) adapter.enabled = false; }
+    }
+    // Turning it on can fail because it's blocked (as after airplane mode) or its service isn't running, so fix both first.
+    Process {
+        id: turningOn
+        command: ["sh", "-c", `
+            rfkill unblock bluetooth
+            systemctl is-active -q bluetooth || systemctl enable --now bluetooth
+            for i in 1 2 3 4 5; do timeout 3 bluetoothctl power on 2>&1 | grep -q succeeded && exit 0; sleep 0.5; done
+            if ! command -v bluetoothctl > /dev/null; then echo "Install bluez-utils to use Bluetooth"
+            elif ! systemctl is-active -q bluetooth; then echo "The Bluetooth service couldn't start"
+            elif [ -z "$(ls /sys/class/bluetooth 2> /dev/null)" ]; then echo "No Bluetooth adapter found"
+            elif rfkill list bluetooth | grep -q "blocked: yes"; then echo "This laptop is blocking Bluetooth"
+            else echo "Bluetooth couldn't turn on"; fi`]
+        stdout: StdioCollector { onStreamFinished: if (!root.bt) root.btError = text.trim() }
+    }
     function pickDevice(d): void {
         if (d.connected) d.disconnect();
         else if (d.paired) d.connect();

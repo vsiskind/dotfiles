@@ -40,31 +40,35 @@ PanelWindow {
             id: row
             x: 7
             Repeater {
-                model: ScriptModel { values: Desk.workspaces }
+                model: Desk.workspaceCount
                 Item {
                     id: ws
-                    required property int modelData
+                    required property int index
+                    readonly property int modelData: index + 1
                     readonly property bool on: modelData === Desk.current
-                    readonly property var tiles: { Desk.tilesRev; return Desk.tiles(modelData); }
+                    property var tiles: []
+                    function update() { const t = Desk.tiles(modelData); if (JSON.stringify(t) !== JSON.stringify(tiles)) tiles = t; }
+                    Component.onCompleted: update()
+                    Connections { target: Desk; function onTilesRevChanged() { ws.update(); } }
                     width: 34; height: 32
                     Accessible.role: Accessible.Button
                     Accessible.name: "Workspace " + modelData + (tiles.length ? ", " + tiles.length + (tiles.length === 1 ? " window" : " windows") : ", empty")
 
                     Txt { visible: Config.o.workspaces === "Numbers"; anchors.centerIn: parent; text: ws.modelData; font.weight: 600; color: ws.on ? Theme.a : Theme.m }
-                    Rectangle { visible: Config.o.workspaces === "Dots" || (Config.o.workspaces === "Layouts" && !ws.tiles.length); anchors.centerIn: parent; width: 8; height: 8; radius: 4; color: ws.on ? Theme.a : Theme.m; opacity: ws.on ? 1 : .5 }
+                    Rectangle { visible: Config.o.workspaces === "Dots" || (Config.o.workspaces === "Layouts" && !ws.tiles.length); anchors.centerIn: parent; width: 8; height: 8; radius: 4; color: ws.on ? Theme.a : Theme.m; opacity: ws.on ? 1 : .5; Behavior on color { ColorAnimation { duration: Theme.t2 } } Behavior on opacity { NumberAnimation { duration: Theme.t2 } } }
                     // A tiny map of how the windows are split
                     Item {
                         visible: Config.o.workspaces === "Layouts" && ws.tiles.length > 0
                         anchors.centerIn: parent
                         width: 24; height: 14
-                        readonly property real x0: Math.min(...ws.tiles.map(t => t.x)); readonly property real y0: Math.min(...ws.tiles.map(t => t.y))
-                        readonly property real x1: Math.max(...ws.tiles.map(t => t.x + t.w)); readonly property real y1: Math.max(...ws.tiles.map(t => t.y + t.h))
+                        readonly property real x0: ws.tiles.length ? Math.min(...ws.tiles.map(t => t.x)) : 0; readonly property real y0: ws.tiles.length ? Math.min(...ws.tiles.map(t => t.y)) : 0
+                        readonly property real x1: ws.tiles.length ? Math.max(...ws.tiles.map(t => t.x + t.w)) : 1; readonly property real y1: ws.tiles.length ? Math.max(...ws.tiles.map(t => t.y + t.h)) : 1
                         id: map
                         Repeater {
-                            model: map.visible ? ws.tiles : []
+                            model: ws.tiles.length
                             Rectangle {
-                                required property var modelData
                                 required property int index
+                                readonly property var modelData: ws.tiles[index] ?? ({ x: 0, y: 0, w: 0, h: 0 })
                                 readonly property real sx: map.width / Math.max(.01, map.x1 - map.x0)
                                 readonly property real sy: map.height / Math.max(.01, map.y1 - map.y0)
                                 x: Math.round((modelData.x - map.x0) * sx) + (modelData.x - map.x0 > .02 ? 1 : 0)
@@ -74,6 +78,8 @@ PanelWindow {
                                 radius: 3
                                 color: ws.on ? Theme.a : Theme.m
                                 opacity: ws.on && index === 0 ? 1 : .5
+                                Behavior on color { ColorAnimation { duration: Theme.t2 } }
+                                Behavior on opacity { NumberAnimation { duration: Theme.t2 } }
                             }
                         }
                     }
@@ -90,7 +96,7 @@ PanelWindow {
         color: statusArea.containsMouse ? Theme.c : Config.o.barStyle === "Full" ? "transparent" : Theme.p
         Accessible.role: Accessible.Button
         Accessible.name: "Open panels. Battery " + System.charge + "%"
-        MouseArea { id: statusArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Ui.toggleSide("right"); onWheel: e => System.nudgeVolume(e.angleDelta.y > 0 ? 3 : -3) }
+        MouseArea { id: statusArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Ui.toggleSide("right") }
         Row {
             id: icons
             x: 12
