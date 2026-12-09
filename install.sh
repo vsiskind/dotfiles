@@ -1,6 +1,6 @@
 #!/bin/bash
 # Install the desktop next to whatever you already use. Nothing existing is removed:
-# it adds packages, one link, and one entry on the login screen. Undo with ./uninstall.sh
+# it adds packages, one link, and one entry on the login screen (or, on a fresh Arch, the login screen itself). Undo with ./uninstall.sh
 set -euo pipefail
 repo=$(dirname "$(readlink -f "$0")")
 config=${XDG_CONFIG_HOME:-$HOME/.config} data=${XDG_DATA_HOME:-$HOME/.local/share} state=${XDG_STATE_HOME:-$HOME/.local/state}
@@ -23,7 +23,7 @@ packages=(quickshell hyprland matugen foot grim wf-recorder wl-clipboard cliphis
 pacman -Qq tlp >/dev/null 2>&1 || packages+=(power-profiles-daemon)
 mapfile -t missing < <(pacman -T "${packages[@]}" || true)
 
-say "1 of 5  Programs"
+say "1 of 6  Programs"
 if [ "${#missing[@]}" -gt 0 ]; then
     echo "To install: ${missing[*]}"
     # --ask=4 answers yes when a package we want (nautilus) conflicts with one you have: the old one goes
@@ -36,7 +36,41 @@ version=$(Hyprland --version 2>/dev/null || true)
 verdict=$(Hyprland --verify-config --config "$repo/hypr/hyprland.lua" 2>&1 || true)
 [[ $verdict == *"config ok"* ]] || stop "Your Hyprland ($version) doesn't accept the config. Nothing was changed besides the programs."
 
-say "2 of 5  Your apps (optional)"
+say "2 of 6  System basics"
+# yay: installs apps from the AUR, and lets Settings → Software find them
+if ! command -v yay >/dev/null && ! command -v paru >/dev/null; then
+    echo "Installing yay..."
+    sudo pacman -S --needed --noconfirm base-devel git
+    build=$(mktemp -d)
+    if git clone -q --depth 1 https://aur.archlinux.org/yay-bin.git "$build/yay-bin" && (cd "$build/yay-bin" && makepkg -si --noconfirm); then echo "yay is ready."
+    else echo "Could not install yay. Settings → Software will show official apps only."; fi
+    rm -rf -- "$build"
+fi
+# zram: compressed memory, so 4 GB stretches further before things slow down
+if [[ $(swapon --show=NAME --noheadings) != *zram* ]]; then
+    sudo pacman -S --needed --noconfirm zram-generator
+    [ -e /etc/systemd/zram-generator.conf ] || printf '[zram0]\nzram-size = ram / 2\ncompression-algorithm = zstd\n' | sudo tee /etc/systemd/zram-generator.conf >/dev/null
+    sudo systemctl daemon-reload
+    sudo systemctl start systemd-zram-setup@zram0.service && echo "Compressed memory is on." || echo "Compressed memory starts after a restart."
+else echo "Compressed memory is already on."; fi
+# Snapshots: a copy of the system before every update or install, to go back to if one breaks something
+if [ "$(findmnt -no FSTYPE /)" = btrfs ]; then
+    if [ ! -e /etc/snapper/configs/root ]; then
+        sudo pacman -S --needed --noconfirm snapper snap-pac
+        if mountpoint -q /.snapshots; then
+            # archinstall already made a place for them; snapper insists on making its own, so swap it back afterwards
+            sudo umount /.snapshots && sudo rmdir /.snapshots
+            sudo snapper -c root create-config /
+            sudo btrfs subvolume delete -q /.snapshots && sudo mkdir /.snapshots && sudo mount -a
+        else sudo snapper -c root create-config /; fi
+        # Only the last 10, and none on a timer: the disk is small
+        sudo snapper -c root set-config NUMBER_LIMIT=10 NUMBER_LIMIT_IMPORTANT=5 TIMELINE_CREATE=no
+        sudo systemctl enable --now snapper-cleanup.timer
+        echo "Snapshots are on. List them with: snapper list"
+    else echo "Snapshots are already set up."; fi
+else echo "Snapshots need a btrfs disk; this one isn't, so skipped."; fi
+
+say "3 of 6  Your apps (optional)"
 helper=$(command -v yay || command -v paru || true)
 if [ -n "$helper" ]; then
     for app in helium-browser-bin spotifast-bin zapfast-bin visual-studio-code-bin; do
@@ -46,7 +80,7 @@ if [ -n "$helper" ]; then
     done
 else echo "No AUR helper (yay or paru) found, so Helium, Spotifast, ZapFast and VS Code are up to you."; fi
 
-say "3 of 5  App icons"
+say "4 of 6  App icons"
 theme=$data/rice/MacOS-Like
 if [ "$(git -C "$theme" rev-parse HEAD 2>/dev/null || true)" != "$icons_commit" ]; then
     mkdir -p "$theme"
@@ -59,7 +93,7 @@ else echo "Already here."; fi
 # The same theme for folders and files in other apps
 if [ -d "$theme/vendor/MacTahoe" ] && [ ! -e "$data/icons/MacTahoe" ]; then mkdir -p "$data/icons"; ln -s "$theme/vendor/MacTahoe" "$data/icons/MacTahoe"; fi
 
-say "4 of 5  The desktop"
+say "5 of 6  The desktop"
 mkdir -p "$config/quickshell" "$config/rice" "$state/rice" "$HOME/Pictures/Wallpapers" "$HOME/Pictures/Screenshots" "$HOME/Videos" "$HOME/Documents"
 chmod +x "$repo"/bin/*
 ln -sfn "$repo/shell" "$link"
@@ -69,7 +103,7 @@ systemctl --user mask localsearch-3.service localsearch-control-3.service >/dev/
 
 sudo systemctl enable --now bluetooth.service || echo "Bluetooth could not be turned on."
 
-say "5 of 5  The login screen"
+say "6 of 6  The login screen"
 sudo tee /usr/share/wayland-sessions/rice.desktop >/dev/null <<EOF
 [Desktop Entry]
 Name=Rice
@@ -78,10 +112,38 @@ Exec="$repo/bin/rice-session"
 Type=Application
 DesktopNames=Hyprland
 EOF
+# Our own login screen, if nothing else shows one (a fresh Arch) or you'd like to switch to it
+dm=$(systemctl show -p Id --value display-manager.service 2>/dev/null || true)
+[ "$dm" = display-manager.service ] && dm=""
+# Omarchy and others may log you in straight from the text console instead; ask then too
+[ -z "$dm" ] && [ -d /etc/systemd/system/getty@tty1.service.d ] && dm="automatic login"
+if [ -z "$dm" ] || [ "$dm" = greetd.service ] || ask "You log in through ${dm%.service} now. Switch to this desktop's own login screen?"; then
+    sudo pacman -S --needed --noconfirm greetd cage
+    greeter=/var/lib/rice-greeter
+    # Yours to write, so the wallpaper there follows yours; the greeter can only read it
+    sudo install -d -m 755 -o "$(id -un)" -g "$(id -gn)" "$greeter"
+    cp "$repo/greeter/shell.qml" "$greeter/shell.qml"
+    name=$(getent passwd "$(id -un)" | cut -d: -f5 | cut -d, -f1)
+    python3 -c 'import json,sys; print(json.dumps({"user": sys.argv[1], "name": sys.argv[2], "session": sys.argv[3]}))' "$(id -un)" "$name" "$repo/bin/rice-session" > "$greeter/greeter.json"
+    "$repo/bin/rice-theme" >/dev/null 2>&1 || true
+    sudo tee /etc/greetd/config.toml >/dev/null <<EOF
+# Written by the rice installer
+[terminal]
+vt = 1
+
+[default_session]
+command = "env XDG_CACHE_HOME=/tmp/rice-greeter XDG_STATE_HOME=/tmp/rice-greeter cage -s -d -- qs -p $greeter"
+user = "greeter"
+EOF
+    [[ $dm == *.service && $dm != greetd.service ]] && sudo systemctl disable "$dm"
+    sudo systemctl enable greetd.service
+    [ "$dm" = "automatic login" ] && echo "Your automatic login on the text console is still set up; remove /etc/systemd/system/getty@tty1.service.d to use this login screen."
+    login=ours
+fi
 
 say "Done!"
 cat <<EOF
-Log out, pick "Rice" on the login screen, and log in.
+$( [ "${login:-}" = ours ] && echo "Restart, then log in with your password." || echo 'Log out, pick "Rice" on the login screen, and log in.')
 If you go straight back into your old desktop, switch to a text console with
 Ctrl+Alt+F3 (on a Chromebook: Ctrl+Alt+Refresh), log in, and run:
 

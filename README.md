@@ -67,6 +67,8 @@ git clone https://github.com/vsiskind/dotfiles.git ~/dotfiles
 
 Then log out and choose **Rice**.
 
+On a fresh Arch install it also sets up the basics: its own login screen (your wallpaper, like the lock screen), yay for the AUR, compressed memory (zram), and on a btrfs disk a snapshot before every update.
+
 <table>
 <tr><td><b>Update</b></td><td><code>git -C ~/dotfiles pull</code>, then log out and back in</td></tr>
 <tr><td><b>Remove</b></td><td><code>~/dotfiles/uninstall.sh</code></td></tr>

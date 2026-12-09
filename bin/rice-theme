@@ -340,6 +340,25 @@ def icons(c, mode, s):
             f.unlink()
 
 
+def greeter(c, s):
+    """The login screen can't read your home folder, so it gets its own copy of the wallpaper and colors."""
+    g = pathlib.Path("/var/lib/rice-greeter")
+    if not os.access(g, os.W_OK):
+        return
+    from PIL import Image
+    wall = pathlib.Path(s.get("wallpaper") or "")
+    if not wall.is_file():
+        wall = REPO / "wallpapers/geometric-circles.jpg"
+    im = Image.open(wall)
+    im.draft("RGB", (1920, 1080))
+    im = im.convert("RGB")
+    im.thumbnail((1920, 1920))
+    tmp = g / "wallpaper.tmp"
+    im.save(tmp, "JPEG", quality=88)
+    tmp.replace(g / "wallpaper.jpg")
+    write(g / "colors.json", json.dumps(c) + "\n")
+
+
 def main():
     s = settings()
     try:
@@ -349,7 +368,7 @@ def main():
         return 1
     write(STATE / "colors.json", json.dumps(c, indent=2) + "\n")
     c = {k: v for k, v in c.items() if k != "choices"}
-    for step in (lambda: terminal(c, mode, s), lambda: gtk(c, mode), lambda: chat_apps(c, mode), lambda: desktop(mode, s), lambda: icons(c, mode, s)):
+    for step in (lambda: terminal(c, mode, s), lambda: gtk(c, mode), lambda: chat_apps(c, mode), lambda: desktop(mode, s), lambda: icons(c, mode, s), lambda: greeter(c, s)):
         try:
             step()
         except Exception as e:
