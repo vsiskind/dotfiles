@@ -107,16 +107,16 @@ PanelWindow {
             Item {
                 visible: Config.o.showBattery && System.hasBattery
                 anchors.verticalCenter: parent.verticalCenter
-                width: 33; height: 15
-                Rectangle { id: shell; width: 29; height: 15; radius: 5; color: Qt.alpha(Theme.t, .38) }
-                Item { width: 29 * System.charge / 100; height: 15; clip: true; Rectangle { width: 29; height: 15; radius: 5; color: System.charge <= 15 && !System.charging ? Theme.danger : System.saver ? "#f2c230" : Theme.t } }
-                Rectangle { x: 30; y: 5; width: 2; height: 5; radius: 1; color: shell.color }
+                width: 35; height: 15
+                Rectangle { id: shell; width: 31; height: 15; radius: 5; color: Qt.alpha(Theme.t, .38) }
+                Item { width: 31 * System.charge / 100; height: 15; clip: true; Rectangle { width: 31; height: 15; radius: 5; color: System.charge <= 15 && !System.charging ? Theme.danger : System.saver ? "#f2c230" : Theme.t } }
+                Rectangle { x: 32; y: 5; width: 2; height: 5; radius: 1; color: shell.color }
                 // Like a Mac: the number, and a small bolt beside it while charging
                 Row {
                     anchors.centerIn: shell
                     spacing: 0
-                    Txt { visible: Config.o.showPercent; anchors.verticalCenter: parent.verticalCenter; text: System.charge; color: System.charge > 45 ? Theme.p : Theme.t; font { pixelSize: 11; weight: 700 } }
-                    Icon { visible: System.charging; anchors.verticalCenter: parent.verticalCenter; name: "bolt_fill"; size: Config.o.showPercent ? 10 : 12; color: System.charge > 55 ? Theme.p : Theme.t }
+                    Txt { visible: Config.o.showPercent; anchors.verticalCenter: parent.verticalCenter; text: System.charge; color: System.charge > 45 ? Theme.p : Theme.t; font { pixelSize: System.charging || System.charge > 99 ? 9 : 10; weight: 700 } }
+                    Icon { visible: System.charging; anchors.verticalCenter: parent.verticalCenter; name: "bolt_fill"; size: Config.o.showPercent ? 8 : 11; color: System.charge > 55 ? Theme.p : Theme.t }
                 }
             }
             Rectangle { visible: Desk.notes.values.length > 0; anchors.verticalCenter: parent.verticalCenter; width: 7; height: 7; radius: 4; color: Theme.a }

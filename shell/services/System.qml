@@ -12,7 +12,8 @@ Singleton {
     id: root
 
     // ---- Battery
-    readonly property var bat: UPower.displayDevice
+    // The laptop's own battery: the combined "display device" reports the charger on some laptops (Chromebooks), so it jumps to 100%
+    readonly property var bat: UPower.devices.values.find(d => d.isLaptopBattery) ?? UPower.displayDevice
     readonly property bool hasBattery: bat?.isLaptopBattery ?? false
     readonly property int charge: Math.round((bat?.percentage ?? 1) * 100)
     // The battery's own state: UPower's plugged-in flag is wrong on some laptops (Chromebooks). Full on the charger counts too.
