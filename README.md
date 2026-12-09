@@ -103,6 +103,7 @@ They're all listed in **Settings → Keyboard**. To add one, use **Your shortcut
 
 - **Wallpapers:** drop pictures into `Pictures/Wallpapers`.
 - **Panels:** add, remove, reorder and swap what's in them.
+- **Trackpad:** choose what three- and four-finger swipes and pinches do.
 - **Top-left icon:** pick a symbol, or use your own letter.
 - **Colors:** follow the wallpaper or choose an accent, in dark or light.
 - **Moving to another computer?** Settings → Backup saves everything to one file.

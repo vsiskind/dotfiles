@@ -56,6 +56,7 @@ ShellRoot {
         case "brightnessUp": System.nudgeBrightness(5); break;
         case "brightnessDown": System.nudgeBrightness(-5); break;
         case "dock": Ui.dockHeld = true; Ui.showIsland("dock", 0); break;
+        case "dockOpen": Ui.toggleIsland("dock"); break;
         case "playPause": System.player?.togglePlaying(); break;
         case "nextSong": System.player?.next(); break;
         case "previousSong": System.player?.previous(); break;
@@ -65,7 +66,7 @@ ShellRoot {
 
     // From Hyprland keybinds
     Variants {
-        model: ["search", "clip", "side", "music", "shot", "power", "lang", "settings", "pick", "lock", "volumeUp", "volumeDown", "mute", "micMute", "brightnessUp", "brightnessDown", "wifi", "bluetooth", "sound", "playPause", "nextSong", "previousSong", "dock"]
+        model: ["search", "clip", "side", "music", "shot", "power", "lang", "settings", "pick", "lock", "volumeUp", "volumeDown", "mute", "micMute", "brightnessUp", "brightnessDown", "wifi", "bluetooth", "sound", "playPause", "nextSong", "previousSong", "dockOpen", "dock"]
         Scope {
             id: sc
             required property string modelData

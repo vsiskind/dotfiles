@@ -7,7 +7,8 @@ local state = (os.getenv("XDG_STATE_HOME") or (home .. "/.local/state")) .. "/ri
 
 local c = {
     gap = 8, radius = 14, border = 2, dim = false, layout = "Split evenly", motion = "Lively", speed = 100, ws_motion = "Slide", hold = 260,
-    layouts = "us,latam", repeat_rate = 30, tap = true, natural = true, pointer = 50, swipe_ws = true, swipe_panels = true, power_key = "Show menu",
+    layouts = "us,latam", repeat_rate = 30, tap = true, natural = true, pointer = 50, scroll = 100, swipe = 100, power_key = "Show menu",
+    gestures = { { keys = "3 left", kind = "do", value = "slide" }, { keys = "3 right", kind = "do", value = "slide" }, { keys = "3 down", kind = "do", value = "side" } },
     binds = {}, accent = "rgba(b0c8f7ff)", outline = "rgba(2a2e38ff)",
     keys = { side = "A", clip = "V", music = "M", shot = "S", power = "P", lang = "K", settings = "I", pick = "W", lock = "L" },
 }
@@ -45,10 +46,12 @@ hl.config({
         allow_session_lock_restore = true, focus_on_activate = true, key_press_enables_dpms = true, mouse_move_enables_dpms = true,
     },
     ecosystem = { no_update_news = true, no_donation_nag = true },
+    -- How far your fingers travel to change workspace
+    gestures = { workspace_swipe_distance = math.floor(300 * 100 / math.max(25, c.swipe)) },
     input = {
         kb_layout = c.layouts, repeat_rate = c.repeat_rate, repeat_delay = 350, follow_mouse = 1,
         sensitivity = (c.pointer - 50) / 50,
-        touchpad = { natural_scroll = c.natural, tap_to_click = c.tap, clickfinger_behavior = true, disable_while_typing = true },
+        touchpad = { natural_scroll = c.natural, scroll_factor = math.max(10, c.scroll) / 100, tap_to_click = c.tap, clickfinger_behavior = true, disable_while_typing = true },
     },
 })
 
@@ -168,19 +171,37 @@ local window_actions = {
     ["win:close"] = hl.dsp.window.close(), ["win:fullscreen"] = hl.dsp.window.fullscreen({ mode = "fullscreen" }), ["win:float"] = hl.dsp.window.float({ action = "toggle" }),
     ["win:next"] = hl.dsp.window.cycle_next(), ["win:wsnext"] = hl.dsp.focus({ workspace = "e+1" }), ["win:wsprev"] = hl.dsp.focus({ workspace = "e-1" }),
 }
+local function chosen(b)
+    if type(b) ~= "table" or type(b.keys) ~= "string" or type(b.value) ~= "string" then return nil end
+    if b.kind == "run" then return hl.dsp.exec_cmd(b.value) end
+    if b.kind == "app" and b.value:match("^[%w._-]+$") then return hl.dsp.exec_cmd("qs -c rice ipc call ui launch " .. b.value) end
+    if b.kind == "do" then return window_actions[b.value] or (b.value:match("^%a+$") and shell(b.value)) or nil end
+end
 for _, b in ipairs(c.binds) do
-    if type(b) == "table" and type(b.keys) == "string" and type(b.value) == "string" and b.keys:match("^[%u +]*code:%d+$") then
-        local action
-        if b.kind == "run" then action = hl.dsp.exec_cmd(b.value)
-        elseif b.kind == "app" and b.value:match("^[%w._-]+$") then action = hl.dsp.exec_cmd("qs -c rice ipc call ui launch " .. b.value)
-        elseif b.kind == "do" then action = window_actions[b.value] or (b.value:match("^%a+$") and shell(b.value)) end
-        if action then pcall(bind, b.keys, action) end
-    end
+    local action = chosen(b)
+    if action and b.keys:match("^[%u +]*code:%d+$") then pcall(bind, b.keys, action) end
 end
 
 -- Trackpad
-if c.swipe_ws then hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" }) end
-if c.swipe_panels then hl.gesture({ fingers = 3, direction = "down", action = function() hl.dispatch(shell("side")) end }) end
+local function locked()
+    local f = io.open((os.getenv("XDG_RUNTIME_DIR") or "") .. "/rice-locked")
+    if not f then return false end
+    local text = f:read("a"); f:close()
+    return text:match("^1") ~= nil
+end
+local directions = { left = true, right = true, up = true, down = true, pinchin = true, pinchout = true }
+for _, g in ipairs(c.gestures) do
+    local action = chosen(g)
+    local fingers, direction
+    if action then fingers, direction = g.keys:match("^([34]) (%l+)$") end
+    if not fingers then -- not one of ours
+    elseif g.kind == "do" and g.value == "slide" then
+        -- Saved for both directions, but Hyprland wants it once
+        if direction == "left" then hl.gesture({ fingers = tonumber(fingers), direction = "horizontal", action = "workspace" }) end
+    elseif directions[direction] then
+        hl.gesture({ fingers = tonumber(fingers), direction = direction, action = function() if not locked() then hl.dispatch(action) end end })
+    end
+end
 
 ---- Windows that should float
 

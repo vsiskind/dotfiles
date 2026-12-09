@@ -126,8 +126,9 @@ Singleton {
         property bool tapClick: true
         property bool naturalScroll: true
         property int pointerSpeed: 50
-        property bool swipeWorkspaces: true
-        property bool swipePanels: true
+        property int scrollSpeed: 100
+        property int swipeSpeed: 100
+        property var gestures: ["3 left|do|slide", "3 right|do|slide", "3 down|do|side"]    // see settings/blocks/Gestures.qml
         property var binds: []      // your own shortcuts; see settings/blocks/Shortcuts.qml
         property string keySide: "A"
         property string keyClip: "V"

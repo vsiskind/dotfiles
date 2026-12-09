@@ -71,6 +71,9 @@ ui set wallpaper "\"$repo/wallpapers/twilight-lake.jpg\""; sleep 6;
 qs -c rice ipc call ui set binds ' ["CTRL + ALT + code:28|Ctrl + Alt + T|run|foot -e sh -c \"echo hi\" ]] -- end", "code:71|F5|app|helium", "ALT + code:40|Alt + D|do|side"]'; sleep 2
 cp /usr/bin/Hyprland /tmp/Hyprland; /tmp/Hyprland --verify-config --config "$repo/hypr/hyprland.lua" 2>&1 | grep -q 'config ok' && echo "ok    Hyprland accepts custom shortcuts" || echo "FAIL  custom shortcuts"
 grep -q 'binds = {{ keys' ~/.local/state/rice/hypr.lua || echo 'FAIL  shortcuts were not saved'; grep -o 'binds = .*' ~/.local/state/rice/hypr.lua | cut -c1-230
+qs -c rice ipc call ui set gestures ' ["3 left|do|slide", "3 right|do|slide", "3 up|do|dockOpen", "4 down|run|foot -e \"x\"", "4 pinchin|do|win:close", "4 pinchout|do|search", "4 left|do|nextSong", "4 right|app|helium", "4 up|do|side"]'; sleep 2
+grep -oE '(gestures|scroll) = .*' ~/.local/state/rice/hypr.lua; /tmp/Hyprland --verify-config --config "$repo/hypr/hyprland.lua" 2>&1 | tail -3
+ui page Trackpad; snap p-trackpad 2
 ui page Keyboard; snap p-keyboard 2; ui page Bluetooth; snap p-bluetooth 2
 ui page "Wallpaper and color"; snap p-settings 2; ui act lock; snap p-lock 2
 grep -E 'WARN|ERROR' /o/photos.log | sed 's/\x1b\[[0-9;]*m//g' | grep -vE 'built against|hyprland|GlobalShortcut|portal|wl_keyboard|XDG_CURRENT|compositor|DBus|bluez|PowerProfiles' | sort | uniq -c | head -12

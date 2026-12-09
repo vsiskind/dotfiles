@@ -14,17 +14,10 @@ Column {
     property string step: ""        // "" keys what
     property string keys: ""
     property string label: ""
-    property string kind: "App"
     property string note: ""
     property var taken: []          // shortcuts Hyprland already has
 
-    readonly property var actions: ({
-        search: "Search", side: "Panels", clip: "Clipboard history", music: "Music", shot: "Screenshot", power: "Power menu", wifi: "Wi-Fi", bluetooth: "Bluetooth", sound: "Sound", lang: "Switch language", settings: "Settings", pick: "Wallpaper", lock: "Lock",
-        volumeUp: "Volume up", volumeDown: "Volume down", mute: "Mute", micMute: "Microphone on or off", brightnessUp: "Brightness up", brightnessDown: "Brightness down", playPause: "Play or pause", nextSong: "Next song", previousSong: "Previous song",
-        "win:close": "Close window", "win:fullscreen": "Full screen", "win:float": "Float window", "win:next": "Next window", "win:wsnext": "Next workspace", "win:wsprev": "Previous workspace"
-    })
     function parts(s) { const p = s.split("|"); return { keys: p[0], label: p[1] ?? "", kind: p[2] ?? "", value: p.slice(3).join("|") }; }
-    function describe(b) { return b.kind === "app" ? "Open " + (Desk.app(b.value)?.name ?? b.value) : b.kind === "do" ? actions[b.value] ?? b.value : b.value; }
     function begin() { note = ""; keys = label = ""; step = "keys"; known.running = true; catcher.forceActiveFocus(); }
     function save(k, value) {
         Config.o.binds = [...Config.o.binds, [keys, label.replace(/\|/g, ""), k, value].join("|")];
@@ -49,7 +42,7 @@ Column {
             readonly property var b: root.parts(modelData)
             width: root.width; height: 52
             Rectangle { visible: row.index > 0; width: parent.width; height: 1; color: Theme.line }
-            Txt { anchors { left: parent.left; right: combo.left; rightMargin: 12; verticalCenter: parent.verticalCenter } text: root.describe(row.b); font.pixelSize: 14 }
+            Txt { anchors { left: parent.left; right: combo.left; rightMargin: 12; verticalCenter: parent.verticalCenter } text: what.describe(row.b.kind, row.b.value); font.pixelSize: 14 }
             Rectangle {
                 id: combo
                 anchors { right: del.left; rightMargin: 8; verticalCenter: parent.verticalCenter }
@@ -99,38 +92,13 @@ Column {
     }
 
     // Step 2: what it does
-    Column {
+    ActionPicker {
+        id: what
         visible: root.step === "what"
         width: parent.width
-        spacing: 10
-        Item {
-            width: parent.width; height: 40
-            Txt { anchors.verticalCenter: parent.verticalCenter; text: root.label; font { pixelSize: 16; weight: 600 } }
-            Row {
-                anchors { right: parent.right; verticalCenter: parent.verticalCenter }
-                spacing: 8
-                Segmented { options: ["App", "Action", "Command"]; value: root.kind; onPicked: v => root.kind = v }
-                Btn { on: false; base: Theme.c2; text: "Cancel"; onClicked: root.step = "" }
-            }
-        }
-        Flow {
-            visible: root.kind === "App"
-            width: parent.width
-            spacing: 8
-            Repeater { model: root.step === "what" && root.kind === "App" ? Desk.apps : []; Btn { required property var modelData; on: false; base: Theme.c2; text: modelData.name; onClicked: root.save("app", modelData.id) } }
-        }
-        Flow {
-            visible: root.kind === "Action"
-            width: parent.width
-            spacing: 8
-            Repeater { model: root.step === "what" && root.kind === "Action" ? Object.keys(root.actions) : []; Btn { required property string modelData; on: false; base: Theme.c2; text: root.actions[modelData]; onClicked: root.save("do", modelData) } }
-        }
-        Row {
-            visible: root.kind === "Command"
-            spacing: 8
-            Field { id: cmd; width: root.width - ok.width - 8; placeholder: "Command to run, such as: foot htop"; onAccepted: ok.clicked() }
-            Btn { id: ok; text: "Save"; onClicked: if (cmd.text.trim()) { root.save("run", cmd.text.trim()); cmd.text = ""; } }
-        }
+        title: root.label
+        onPicked: (kind, value) => root.save(kind, value)
+        onCancelled: root.step = ""
     }
     Txt { visible: !!root.note; topPadding: 8; text: root.note; color: Theme.a; font.pixelSize: 14 }
     Item { width: 1; height: 10 }

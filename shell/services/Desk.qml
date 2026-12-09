@@ -163,12 +163,16 @@ Singleton {
     readonly property string hyprLua: {
         const o = Config.o, n = v => Math.round(Number(v) || 0), b = v => v ? "true" : "false", q = s => '"' + String(s).replace(/[^\w %.,-]/g, "") + '"';
         const hex = c => { const s = String(c); return '"rgba(' + (s.length === 9 ? s.slice(3) : s.slice(1)) + 'ff)"'; };
+        // Text is quoted so nothing in a command can break out of it.
+        const lua = v => '"' + String(v ?? "").replace(/[\x00-\x1f\x7f]/g, " ").replace(/[\\"]/g, "\\$&") + '"';
+        const table = l => "{" + l.map(([on, kind, value]) => "{ keys = " + lua(on) + ", kind = " + lua(kind) + ", value = " + lua(value) + " }").join(", ") + "}";
         return "return {\n  " + [
             "gap = " + n(o.gap), "radius = " + n(o.radius), "border = " + n(o.border), "dim = " + b(o.dim), "layout = " + q(o.layout),
             "motion = " + q(o.motion), "speed = " + n(o.speed), "ws_motion = " + q(o.wsMotion), "hold = " + n(o.holdMs),
             "layouts = " + q(o.layouts.join(",")), "repeat_rate = " + n(o.keyRepeat), "tap = " + b(o.tapClick), "natural = " + b(o.naturalScroll), "pointer = " + n(o.pointerSpeed),
-            "swipe_ws = " + b(o.swipeWorkspaces), "swipe_panels = " + b(o.swipePanels), "power_key = " + q(o.powerKey),
-            "binds = {" + o.binds.map(s => { const p = s.split("|"), lua = v => '"' + String(v).replace(/[\x00-\x1f\x7f]/g, " ").replace(/[\\"]/g, "\\$&") + '"'; return "{ keys = " + lua(p[0]) + ", kind = " + lua(p[2] ?? "") + ", value = " + lua(p.slice(3).join("|")) + " }"; }).join(", ") + "}",
+            "scroll = " + n(o.scrollSpeed), "swipe = " + n(o.swipeSpeed), "power_key = " + q(o.powerKey),
+            "binds = " + table(o.binds.map(v => { const p = v.split("|"); return [p[0], p[2], p.slice(3).join("|")]; })),
+            "gestures = " + table(o.gestures.map(v => { const p = v.split("|"); return [p[0], p[1], p.slice(2).join("|")]; })),
             "accent = " + hex(Theme.a), "outline = " + hex(Theme.c2),
             "keys = { side = " + q(o.keySide) + ", clip = " + q(o.keyClip) + ", music = " + q(o.keyMusic) + ", shot = " + q(o.keyShot) + ", power = " + q(o.keyPower) + ", lang = " + q(o.keyLang) + ", settings = " + q(o.keySettings) + ", pick = " + q(o.keyPick) + ", lock = " + q(o.keyLock) + " }"
         ].join(",\n  ") + "\n}\n";
