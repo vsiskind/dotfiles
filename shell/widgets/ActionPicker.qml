@@ -16,7 +16,7 @@ Column {
     readonly property var names: ({
         search: "Search", side: "Panels", dockOpen: "Dock", clip: "Clipboard history", music: "Music", shot: "Screenshot", power: "Power menu", wifi: "Wi-Fi", bluetooth: "Bluetooth", sound: "Sound", lang: "Switch language", settings: "Settings", pick: "Wallpaper", lock: "Lock",
         volumeUp: "Volume up", volumeDown: "Volume down", mute: "Mute", micMute: "Microphone on or off", brightnessUp: "Brightness up", brightnessDown: "Brightness down", playPause: "Play or pause", nextSong: "Next song", previousSong: "Previous song",
-        "win:close": "Close window", "win:fullscreen": "Full screen", "win:float": "Float window", "win:next": "Next window", "win:wsnext": "Next workspace", "win:wsprev": "Previous workspace"
+        "win:close": "Close window", "win:fullscreen": "Full screen", "win:float": "Float window", "win:next": "Next window", "win:wsnext": "Next workspace", "win:wsprev": "Previous workspace", "win:tabnext": "Next tab", "win:tabprev": "Previous tab"
     })
     readonly property var actions: Object.assign({}, extra, names)
     function describe(kind, value) { return kind === "app" ? "Open " + (Desk.app(value)?.name ?? value) : kind === "do" ? actions[value] ?? value : value; }

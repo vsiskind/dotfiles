@@ -86,6 +86,6 @@ Ctrl+Alt+F3 (on a Chromebook: Ctrl+Alt+Refresh), log in, and run:
 
     $repo/bin/rice-session
 
-Tap Search (Super) to search. Hold it for the dock. Super+A opens the panels.
+Super+Space to search. Hold Super (the Search key) for the dock. Super+A opens the panels.
 To leave: Super+P, then Log out. If anything is stuck: Ctrl+Alt+Backspace.
 EOF

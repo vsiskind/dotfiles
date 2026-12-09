@@ -48,7 +48,7 @@ def palette(s):
     kind = {"Muted": "scheme-neutral", "Vivid": "scheme-vibrant"}.get(s.get("palette"), "scheme-tonal-spot")
     wall = pathlib.Path(s.get("wallpaper") or "")
     if not wall.is_file():
-        wall = REPO / "wallpapers/twilight-lake.jpg"
+        wall = REPO / "wallpapers/geometric-circles.jpg"
     accent = str(s.get("accent", ""))
     if s.get("accentFrom") == "My choice" and re.fullmatch(r"#[0-9a-fA-F]{6}", accent):
         src = ["color", "hex", accent]

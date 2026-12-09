@@ -22,7 +22,7 @@ Made to feel good on an 11-inch Chromebook with two cores and 4 GB of memory.
 
 Panels, icons, terminal, folders and apps all recolor themselves. Nothing keeps running afterward.
 
-<img src="docs/themes.webp" alt="The same desktop in four wallpapers: blue lake, orange sunset, pink dunes, green forest" width="100%">
+<img src="docs/themes.webp" alt="The same desktop in four wallpapers: teal circles, a misty lake, a farmhouse in green fields, a dark ribbon" width="100%">
 
 <br>
 
@@ -81,7 +81,7 @@ On a Chromebook, <kbd>Super</kbd> is the Search key.
 
 | | | | |
 |---|---|---|---|
-| Tap <kbd>Super</kbd> | Search | <kbd>Super</kbd> <kbd>Enter</kbd> | Terminal |
+| <kbd>Super</kbd> <kbd>Space</kbd> | Search | <kbd>Super</kbd> <kbd>Enter</kbd> | Terminal |
 | Hold <kbd>Super</kbd> | Dock | <kbd>Super</kbd> <kbd>W</kbd> | Close window |
 | <kbd>Super</kbd> <kbd>A</kbd> | Both panels | <kbd>Super</kbd> <kbd>F</kbd> | Full screen |
 | <kbd>Super</kbd> <kbd>S</kbd> | Screenshot | <kbd>Super</kbd> <kbd>T</kbd> | Float window |
@@ -92,7 +92,7 @@ On a Chromebook, <kbd>Super</kbd> is the Search key.
 | <kbd>Super</kbd> <kbd>L</kbd> | Lock | <kbd>Super</kbd> <kbd>Shift</kbd> <kbd>1</kbd>–<kbd>9</kbd> | Send a window there |
 | <kbd>Super</kbd> <kbd>Tab</kbd> | Next workspace | <kbd>Alt</kbd> <kbd>Tab</kbd> | Next window |
 | <kbd>Super</kbd> <kbd>Shift</kbd> <kbd>F</kbd> | Files | <kbd>Super</kbd> <kbd>-</kbd> <kbd>=</kbd> | Narrower, wider |
-| <kbd>Super</kbd> <kbd>Shift</kbd> <kbd>B</kbd> | Browser | <kbd>Super</kbd> drag | Move a window |
+| <kbd>Super</kbd> <kbd>Shift</kbd> <kbd>Enter</kbd> | Browser | <kbd>Super</kbd> drag | Move a window |
 | <kbd>Super</kbd> <kbd>P</kbd> | Power | <kbd>Super</kbd> <kbd>Shift</kbd> <kbd>W</kbd> | Wallpaper |
 
 They're all listed in **Settings → Keyboard**. To add one, use **Your shortcuts** there: press any keys, then choose an app, an action or a command.
@@ -126,7 +126,7 @@ They're all listed in **Settings → Keyboard**. To add one, use **Your shortcut
 | [`shell`](shell) | Everything you see |
 | [`hypr`](hypr) | Window manager setup; reads its options from the Settings app |
 | [`bin`](bin) | Small helpers: recoloring, recording, starting the session |
-| [`wallpapers`](wallpapers) | Four to start with |
+| [`wallpapers`](wallpapers) | Nine to start with: geometric, nature and countryside |
 | [`tests`](tests) | Runs the real shell in an Arch Linux container: `tests/quick.sh` |
 
 </details>
@@ -137,4 +137,4 @@ They're all listed in **Settings → Keyboard**. To add one, use **Your shortcut
 
 App icons are [MacOS-Like](https://github.com/Scrimas/MacOS-Like) by Scrimas, built on [MacTahoe](https://github.com/vinceliuice/MacTahoe-icon-theme) by vinceliuice (GPL-3.0, downloaded by the installer). Symbols are [Framework7 Icons](https://framework7.io/icons/) (MIT). Ideas came from [Serpantinum](https://github.com/ilyamiro/serpantinum), [thelerp/mac](https://github.com/thelerp/mac), Nucleus and Dynamite.
 
-<sub>Photos: "Sapphire Twilight" by Jeff P and "Alpenglow on Lake McDonald" by GlacierNPS, both <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a> and cropped, from Wikimedia Commons. Rose dunes and Foggy forest: U.S. National Park Service, public domain. Pictures here were taken in a test container with sample data.</sub>
+<sub>Wallpapers from <a href="https://unsplash.com/license">Unsplash</a>, by Martin Martz, Pat Hayden, Sebastian Svenson, Ginny Rose Stewart, Meadowz, Kathrine Coonjohn, Victor Lu, Mohammad Ebesh and Nicole Sara. Pictures here were taken in a test container with sample data.</sub>

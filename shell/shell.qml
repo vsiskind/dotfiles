@@ -80,7 +80,6 @@ ShellRoot {
         lastRelease = Date.now();
         act(name);
     }
-    GlobalShortcut { appid: "rice"; name: "tap"; onPressed: root.released("search"); onReleased: root.released("search") }
     GlobalShortcut { appid: "rice"; name: "dockEnd"; onPressed: root.released("dockEnd"); onReleased: root.released("dockEnd") }
     // From a terminal or script:  qs -c rice ipc call ui act side
     IpcHandler {

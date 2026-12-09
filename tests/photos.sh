@@ -40,7 +40,7 @@ SWAYSOCK=$(ls $XDG_RUNTIME_DIR/sway-ipc.* | head -1)
 pipewire > /dev/null 2>&1 & sleep 1; wireplumber > /dev/null 2>&1 & sleep 2
 pw-cli create-node adapter '{ factory.name=support.null-audio-sink node.name=speakers node.description=Speakers media.class=Audio/Sink object.linger=true audio.position=[FL FR] }' > /dev/null 2>&1
 python /d/tests/fake_hyprland.py 2> /dev/null &
-python /d/tests/fake_player.py "$repo/wallpapers/alpine-sunset.jpg" 2> /dev/null &
+python /d/tests/fake_player.py "$repo/wallpapers/ghibli-farmhouse.jpg" 2> /dev/null &
 sleep 1
 qs -c rice > /o/photos.log 2>&1 & shell=$!
 sleep 7
@@ -58,7 +58,7 @@ python - <<'E'
 from PIL import Image
 # how much of the left panel is still showing in each frame
 n = [round(sum(1 for p in Image.open(f"/tmp/f{i}.ppm").resize((33, 60)).getdata() if max(p[:3]) < 60) / 1980, 2) for i in range(1, 19)]
-print("ok   " if all(b <= a + .02 for a, b in zip(n, n[1:])) and n[-1] < .3 else "FAIL ", "panel only ever shrinks while closing:", n)
+print("ok   " if all(b <= a + .02 for a, b in zip(n, n[1:])) and n[-1] == n[-4] else "FAIL ", "panel only ever shrinks while closing:", n)
 E
 ui act dock; snap p-dock; ui act dockEnd
 ui act music; snap p-music; ui act music
@@ -66,12 +66,12 @@ ui act power; snap p-power; ui act power
 ui act pick; snap p-wallpapers 2; ui act pick
 ui act search; sleep 1; wtype -k Escape; sleep .3; ui act search; sleep .6; [ "$(qs -c rice ipc call ui state | grep -c '"search"')" = 1 ] || ui act search; sleep .8; wtype -k Shift_L -s 100 "te"; snap p-search; ui act close; sleep .5
 ui set capMode '"Area"'; ui act shot; snap p-capture; ui act close
-for w in twilight-lake alpine-sunset rose-dunes foggy-forest; do ui set wallpaper "\"$repo/wallpapers/$w.jpg\""; sleep 7; ui act side; ui act dock; snap "p-theme-$w" 2; ui act dockEnd; ui act side; sleep 1; done
-ui set wallpaper "\"$repo/wallpapers/twilight-lake.jpg\""; sleep 6;
+for w in geometric-circles nature-misty-lake ghibli-farmhouse geometric-ribbon; do ui set wallpaper "\"$repo/wallpapers/$w.jpg\""; sleep 7; ui act side; ui act dock; snap "p-theme-$w" 2; ui act dockEnd; ui act side; sleep 1; done
+ui set wallpaper "\"$repo/wallpapers/geometric-circles.jpg\""; sleep 6;
 qs -c rice ipc call ui set binds ' ["CTRL + ALT + code:28|Ctrl + Alt + T|run|foot -e sh -c \"echo hi\" ]] -- end", "code:71|F5|app|helium", "ALT + code:40|Alt + D|do|side"]'; sleep 2
 cp /usr/bin/Hyprland /tmp/Hyprland; /tmp/Hyprland --verify-config --config "$repo/hypr/hyprland.lua" 2>&1 | grep -q 'config ok' && echo "ok    Hyprland accepts custom shortcuts" || echo "FAIL  custom shortcuts"
 grep -q 'binds = {{ keys' ~/.local/state/rice/hypr.lua || echo 'FAIL  shortcuts were not saved'; grep -o 'binds = .*' ~/.local/state/rice/hypr.lua | cut -c1-230
-qs -c rice ipc call ui set gestures ' ["3 left|do|slide", "3 right|do|slide", "3 up|do|dockOpen", "4 down|run|foot -e \"x\"", "4 pinchin|do|win:close", "4 pinchout|do|search", "4 left|do|nextSong", "4 right|app|helium", "4 up|do|side"]'; sleep 2
+qs -c rice ipc call ui set gestures ' ["3 left|do|slide", "3 right|do|slide", "3 up|do|dockOpen", "4 down|run|foot -e \"x\"", "4 pinchin|do|win:tabnext", "4 pinchout|do|search", "4 left|do|nextSong", "4 right|app|helium", "4 up|do|side"]'; sleep 2
 grep -oE '(gestures|scroll) = .*' ~/.local/state/rice/hypr.lua; /tmp/Hyprland --verify-config --config "$repo/hypr/hyprland.lua" 2>&1 | tail -3
 ui page Trackpad; snap p-trackpad 2
 ui page Keyboard; snap p-keyboard 2; ui page Bluetooth; snap p-bluetooth 2

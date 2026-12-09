@@ -82,7 +82,7 @@ end
 
 ---- Keys
 
--- Super on its own: tap for search, hold for the dock. Any other Super shortcut cancels both.
+-- Super on its own: hold it for the dock. Any other Super shortcut cancels it.
 local super = { used = true, dock = false, press = 0 }
 local function shell(name) return hl.dsp.global("rice:" .. name) end
 local function bind(keys, action, flags)
@@ -103,7 +103,7 @@ for _, key in ipairs({ "Super_L", "Super_R" }) do
     end, { ignore_mods = true, non_consuming = true })
     hl.bind("SUPER + " .. key, function()
         super.press = super.press + 1
-        if super.dock then hl.dispatch(shell("dockEnd")) elseif not super.used then hl.dispatch(shell("tap")) end
+        if super.dock then hl.dispatch(shell("dockEnd")) end
         super.used, super.dock = true, false
     end, { release = true, ignore_mods = true, non_consuming = true, transparent = true })
 end
@@ -127,7 +127,7 @@ bind("SUPER + W", hl.dsp.window.close())
 bind("SUPER + T", hl.dsp.window.float({ action = "toggle" }))
 bind("SUPER + F", hl.dsp.window.fullscreen({ mode = "fullscreen" }))
 bind("SUPER + J", hl.dsp.layout("togglesplit"))
-bind("SUPER + SHIFT + B", hl.dsp.exec_cmd("xdg-open https://duckduckgo.com"))
+bind("SUPER + SHIFT + RETURN", hl.dsp.exec_cmd("xdg-open https://duckduckgo.com"))
 bind("SUPER + SHIFT + F", hl.dsp.exec_cmd("nautilus --new-window"))
 for _, d in ipairs({ "left", "right", "up", "down" }) do
     bind("SUPER + " .. d, hl.dsp.focus({ direction = d }))
@@ -170,6 +170,8 @@ elseif c.power_key == "Sleep" then hl.bind("XF86PowerOff", hl.dsp.exec_cmd("syst
 local window_actions = {
     ["win:close"] = hl.dsp.window.close(), ["win:fullscreen"] = hl.dsp.window.fullscreen({ mode = "fullscreen" }), ["win:float"] = hl.dsp.window.float({ action = "toggle" }),
     ["win:next"] = hl.dsp.window.cycle_next(), ["win:wsnext"] = hl.dsp.focus({ workspace = "e+1" }), ["win:wsprev"] = hl.dsp.focus({ workspace = "e-1" }),
+    -- Ctrl+Tab and Ctrl+Shift+Tab, sent to the app in front: tabs in a browser
+    ["win:tabnext"] = hl.dsp.send_shortcut({ mods = "CTRL", key = "Tab" }), ["win:tabprev"] = hl.dsp.send_shortcut({ mods = "CTRL SHIFT", key = "Tab" }),
 }
 local function chosen(b)
     if type(b) ~= "table" or type(b.keys) ~= "string" or type(b.value) ~= "string" then return nil end

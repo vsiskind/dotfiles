@@ -127,7 +127,8 @@ Singleton {
     }
 
     // ---- Wallpaper and colors
-    readonly property string wallpaper: Config.o.wallpaper || Config.repo + "/wallpapers/twilight-lake.jpg"
+    // shortcut: the four first wallpapers were replaced; drop this once nobody has them saved
+    readonly property string wallpaper: Config.o.wallpaper && !/\/wallpapers\/(twilight-lake|alpine-sunset|rose-dunes|foggy-forest)\.jpg$/.test(Config.o.wallpaper) ? Config.o.wallpaper : Config.repo + "/wallpapers/geometric-circles.jpg"
     property var wallpapers: []
     Process {
         id: scan
