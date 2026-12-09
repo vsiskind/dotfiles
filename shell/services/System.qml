@@ -16,26 +16,37 @@ Singleton {
     readonly property var bat: UPower.devices.values.find(d => d.isLaptopBattery) ?? UPower.displayDevice
     readonly property bool hasBattery: bat?.isLaptopBattery ?? false
     readonly property real reported: (bat?.percentage ?? 1) * 100
-    readonly property int charge: Math.round(guessing ? guess : reported)
-    // Some batteries (Chromebooks) claim 100% the moment the charger goes in. Then count up from the last real
-    // level by how fast it's actually charging, and only show 100 once it stops charging.
-    property real guess: -1
-    // A sudden jump up is the firmware, not the battery; it's real only once charging is done
-    readonly property bool guessing: guess >= 0 && reported > guess + 2 && bat.state !== UPowerDeviceState.FullyCharged
-    onReportedChanged: if (bat?.state !== UPowerDeviceState.Charging && (guess < 0 || reported <= guess + 2)) guess = reported
-    Connections {
-        target: root.bat
-        function onStateChanged() {
-            const s = root.bat.state;
-            if (s === UPowerDeviceState.FullyCharged || s === UPowerDeviceState.PendingCharge) root.guess = root.reported;
-            else if (s !== UPowerDeviceState.Charging && root.reported <= root.guess + 2) root.guess = root.reported;
+    readonly property int charge: Math.round(shown < 0 ? reported : shown)
+    // Some batteries (Chromebooks) claim 100% the moment the charger goes in, in whatever order their states arrive.
+    // So the level shown drops at once, but only climbs as fast as the battery really charges. A jump to 100 is
+    // believed only after the battery has said "full" for five minutes.
+    property real shown: -1
+    function follow(): void {
+        if (!hasBattery) return;
+        if (shown < 0 || reported <= shown + 2 || fullFor >= 15) shown = reported;
+    }
+    onReportedChanged: follow()
+    property int fullFor: 0   // in 20-second steps
+    Timer {
+        interval: 20000; repeat: true; running: root.hasBattery
+        onTriggered: {
+            root.fullFor = root.bat.state === UPowerDeviceState.FullyCharged ? root.fullFor + 1 : 0;
+            if (root.shown >= 0 && root.reported > root.shown + 2) {
+                // %/hour from the real charging rate; about 36%/hour when the battery doesn't say
+                const perHour = root.bat.energyCapacity > 0 && Math.abs(root.bat.changeRate) > 0 ? Math.abs(root.bat.changeRate) / root.bat.energyCapacity * 100 : 36;
+                root.shown = Math.min(root.reported, root.shown + perHour * interval / 3600000);
+            }
+            root.follow();
         }
     }
-    Timer {
-        interval: 20000; repeat: true; running: root.guessing && root.bat.state === UPowerDeviceState.Charging
-        onTriggered: if (root.bat.energyCapacity > 0) root.guess = Math.min(99, root.guess + Math.abs(root.bat.changeRate) * interval / 3600000 / root.bat.energyCapacity * 100)
+    // Remembered between logins, so logging in with the charger in still starts from the real level
+    FileView { id: lastLevel; path: Config.state + "/battery-level"; blockLoading: true; printErrors: false }
+    Component.onCompleted: {
+        const [level, when] = (lastLevel.text() || "").split(" ").map(Number);
+        if (level >= 0 && Date.now() - when < 12 * 3600000) shown = level;
+        follow();
     }
-    Component.onCompleted: if (hasBattery && bat.state !== UPowerDeviceState.Charging) guess = reported
+    onHasBatteryChanged: follow()
     // The battery's own state: UPower's plugged-in flag is wrong on some laptops (Chromebooks). Full on the charger counts too.
     readonly property bool charging: hasBattery && (bat.state === UPowerDeviceState.Charging || (bat.state === UPowerDeviceState.FullyCharged && !UPower.onBattery))
     readonly property string batteryNote: {
@@ -50,6 +61,7 @@ Singleton {
     function setSaver(on: bool): void { PowerProfiles.profile = on ? PowerProfile.PowerSaver : PowerProfile.Balanced; }
     property bool warned: false
     onChargeChanged: {
+        if (shown >= 0) lastLevel.setText(Math.round(shown) + " " + Date.now());
         if (!hasBattery || charging) { warned = false; return; }
         if (charge <= Config.o.saverAt && !warned) {
             warned = true;

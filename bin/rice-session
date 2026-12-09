@@ -7,10 +7,16 @@ export QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=rhi ELECTRON_OZONE_PLATFORM_HINT
 export XCURSOR_SIZE=24
 # Keep our theme choices apart from another desktop's, such as Omarchy's
 export DCONF_PROFILE="$repo/theme/dconf-profile"
-mkdir -p "${XDG_STATE_HOME:-$HOME/.local/state}/rice"
+state="${XDG_STATE_HOME:-$HOME/.local/state}/rice"
+mkdir -p "$state"
 config="$repo/hypr/hyprland.lua"
+# A blank text screen, so leaving the desktop never shows what was printed there before
+printf '\033c\033[?25l' > /dev/tty 2>/dev/null
 # Its messages go to a file, never onto the screen
-log="${XDG_STATE_HOME:-$HOME/.local/state}/rice/hyprland.log"
-exec > "$log" 2>&1 < /dev/null
+exec > "$state/hyprland.log" 2>&1 < /dev/null
+# The terminal's colors, even if install.sh didn't get that far: a new theme file, and Alacritty told where it is
+alacritty="${XDG_CONFIG_HOME:-$HOME/.config}/alacritty/alacritty.toml"
+if [ ! -e "$alacritty" ]; then mkdir -p "$(dirname "$alacritty")"; printf '[general]\nimport = ["%s/alacritty.toml"]\n' "$state" > "$alacritty"; fi
+[ -e "$state/alacritty.toml" ] || "$repo/bin/rice-theme" &
 if command -v start-hyprland >/dev/null; then exec start-hyprland -- --config "$config"; fi
 exec Hyprland --config "$config"
