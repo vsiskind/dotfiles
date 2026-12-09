@@ -64,6 +64,7 @@ ui act dock; snap p-dock; ui act dockEnd
 ui act music; snap p-music; ui act music
 ui act power; snap p-power; ui act power
 ui act pick; snap p-wallpapers 2; ui act pick
+mkdir -p ~/Documents/"Team notes" ~/Pictures; : > ~/Documents/"Taxes 2026.pdf"; : > ~/Pictures/"tea garden.jpg"
 ui act search; sleep 1; wtype -k Escape; sleep .3; ui act search; sleep .6; [ "$(qs -c rice ipc call ui state | grep -c '"search"')" = 1 ] || ui act search; sleep .8; wtype -k Shift_L -s 100 "te"; snap p-search; ui act close; sleep .5
 ui set capMode '"Area"'; ui act shot; snap p-capture; ui act close
 for w in geometric-circles nature-misty-lake ghibli-farmhouse geometric-ribbon; do ui set wallpaper "\"$repo/wallpapers/$w.jpg\""; sleep 7; ui act side; ui act dock; snap "p-theme-$w" 2; ui act dockEnd; ui act side; sleep 1; done
@@ -75,5 +76,6 @@ qs -c rice ipc call ui set gestures ' ["3 left|do|slide", "3 right|do|slide", "3
 grep -oE '(gestures|scroll) = .*' ~/.local/state/rice/hypr.lua; /tmp/Hyprland --verify-config --config "$repo/hypr/hyprland.lua" 2>&1 | tail -3
 ui page Trackpad; snap p-trackpad 2
 ui page Keyboard; snap p-keyboard 2; ui page Bluetooth; snap p-bluetooth 2
+python -c "import json;d=json.load(open('/home/rice/.local/state/rice/colors.json'));print('accent before',d['a'],d['choices'])"; ui set accentPick 1; sleep 6; python -c "import json;print('accent after',json.load(open('/home/rice/.local/state/rice/colors.json'))['a'])"; ui set accentPick 0; sleep 4
 ui page "Wallpaper and color"; snap p-settings 2; ui act lock; snap p-lock 2
 grep -E 'WARN|ERROR' /o/photos.log | sed 's/\x1b\[[0-9;]*m//g' | grep -vE 'built against|hyprland|GlobalShortcut|portal|wl_keyboard|XDG_CURRENT|compositor|DBus|bluez|PowerProfiles' | sort | uniq -c | head -12

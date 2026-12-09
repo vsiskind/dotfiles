@@ -24,7 +24,8 @@ PanelWindow {
     readonly property bool music: Config.o.islandMusic && System.hasMusic
     // View: width, height, corner
     readonly property var sizes: ({
-        dock: [Math.max(300, Math.min(590, Config.o.dock.length * (Config.o.dockSize + 20) + 44)), Config.o.dockSize + 66, 28],
+        // As wide as its apps (missing ones don't count), but never narrower than the row above them
+        dock: [Math.max(music ? Config.o.islandWidth + 176 : Config.o.islandWidth + 20, Math.min(1100, (Desk.apps, Config.o.dock.filter(id => Desk.app(id)).length) * (Config.o.dockSize + 20) + 24)), Config.o.dockSize + 66, 28],
         music: [392, 134, 28], level: [300, 48, 24], toast: [360, 76, 26], shot: [314, 104, 26], lang: [280, 44, 22], power: [452, 116, 28],
         wifi: [380, wifi.implicitHeight + 28, 28], bluetooth: [380, bt.implicitHeight + 28, 28], sound: [380, sound.implicitHeight + 28, 28],
         capture: [540, cap.implicitHeight + 28, 28], count: [100, 60, 28], record: [210, 40, 20]

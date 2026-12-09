@@ -136,7 +136,7 @@ Singleton {
         stdout: StdioCollector { onStreamFinished: root.wallpapers = text.trim().split("\n").filter(Boolean) }
     }
     function scanWallpapers(): void { scan.running = true; }
-    function setWallpaper(path: string): void { Config.o.wallpaper = path; }
+    function setWallpaper(path: string): void { Config.o.accentPick = 0; Config.o.wallpaper = path; }
 
     // One recolor at a time; if something changes meanwhile, run once more at the end.
     property bool themeAgain: false
@@ -153,6 +153,7 @@ Singleton {
         function onModeChanged() { themeSoon.restart(); }
         function onAccentFromChanged() { themeSoon.restart(); }
         function onAccentChanged() { themeSoon.restart(); }
+        function onAccentPickChanged() { themeSoon.restart(); }
         function onPaletteChanged() { themeSoon.restart(); }
         function onIconsChanged() { themeSoon.restart(); }
         function onTermOpacityChanged() { themeSoon.restart(); }

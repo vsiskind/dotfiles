@@ -48,6 +48,7 @@ Singleton {
         property string mode: "Dark"
         property string accentFrom: "Wallpaper"
         property string accent: "#58a6ff"
+        property int accentPick: 0      // which of the wallpaper's accents
         property string palette: "Calm"
         property string reveal: "Circle"
         property string icons: "Themed"

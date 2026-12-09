@@ -73,8 +73,11 @@ PanelWindow {
                     { glyph: "camera_viewfinder", name: "Take a screenshot", note: "Action", run: () => Ui.capture() }, { glyph: "lock_fill", name: "Lock", note: "Action", run: () => Ui.lock() }, { glyph: "power", name: "Shut down or restart", note: "Action", run: () => Ui.showIsland("power", 0) }], -4);
             }
             r.sort((x, y) => y.score - x.score || x.name.localeCompare(y.name));
-            const math = extra.filter(x => x.math), files = extra.filter(x => !x.math);
-            r = [...math, ...r, ...files].slice(0, Math.max(1, o.findMax - (o.findWeb ? 1 : 0)));
+            const math = extra.filter(x => x.math), room = Math.max(1, o.findMax - (o.findWeb ? 1 : 0) - math.length);
+            // Files compete by name, but a couple always get a place when there are any
+            const files = extra.filter(x => !x.math).map(x => Object.assign(x, { score: score(x.name, l) || 10 })).sort((x, y) => y.score - x.score);
+            const keep = Math.min(2, files.length, room), top = [...r, ...files.slice(keep)].sort((x, y) => y.score - x.score).slice(0, room - keep);
+            r = [...math, ...top, ...files.slice(0, keep)];
             if (o.findWeb) r.push({ glyph: "search", name: q, note: "Search " + o.engine, run: () => Quickshell.execDetached(["xdg-open", engines[o.engine] + encodeURIComponent(q)]) });
         }
         results = r; sel = 0;
@@ -93,7 +96,7 @@ PanelWindow {
             const q = field.text.trim();
             if (Ui.clip || !q) return;
             if (Config.o.findMath && /\d/.test(q) && (/[-+*\/^%()]/.test(q) || /\b(to|in)\b/.test(q)) && q.length < 80) { calc.q = q; calc.exec(["qalc", "-t", "-m", "800", "--", q]); }
-            if (Config.o.findFiles && q.length > 2) { files.q = q; files.exec(["fd", "--type", "f", "--max-depth", "6", "--max-results", "3", "--fixed-strings", "--", q, Config.home]); }
+            if (Config.o.findFiles && q.length > 1) { files.q = q; files.exec(["fd", "--type", "f", "--type", "d", "--max-depth", "6", "--max-results", "40", "--exclude", "node_modules", "--fixed-strings", "--", q, Config.home]); }
         }
     }
     Process {
@@ -101,10 +104,16 @@ PanelWindow {
         property string q
         stdout: StdioCollector { onStreamFinished: { const v = text.trim(); if (v && v !== calc.q && calc.q === field.text.trim() && !/error|warning/i.test(v)) { root.extra = [{ math: true, glyph: "plus_slash_minus", name: v, note: "Copy", run: () => Quickshell.clipboardText = v }, ...root.extra.filter(x => !x.math)]; root.find(); } } }
     }
+    // fd prints folders with a slash at the end
+    function file(p: string): var {
+        const folder = p.endsWith("/"), path = p.replace(/\/$/, ""), ext = (path.match(/\.(\w+)$/)?.[1] ?? "").toLowerCase();
+        const glyph = folder ? "folder_fill" : /^(png|jpe?g|webp|gif|svg|heic)$/.test(ext) ? "photo_fill" : /^(mp4|mkv|webm|mov)$/.test(ext) ? "film_fill" : /^(mp3|flac|ogg|wav|m4a)$/.test(ext) ? "music_note" : "doc_text_fill";
+        return { glyph: glyph, name: path.split("/").pop(), note: path.slice(0, path.lastIndexOf("/")).replace(Config.home, "~") || "~", run: () => Quickshell.execDetached(["xdg-open", path]) };
+    }
     Process {
         id: files
         property string q
-        stdout: StdioCollector { onStreamFinished: { if (files.q !== field.text.trim()) return; root.extra = [...root.extra.filter(x => x.math), ...text.trim().split("\n").filter(Boolean).map(p => ({ glyph: "doc_text_fill", name: p.split("/").pop(), note: p.split("/").slice(-2, -1)[0], run: () => Quickshell.execDetached(["xdg-open", p]) }))]; root.find(); } }
+        stdout: StdioCollector { onStreamFinished: { if (files.q !== field.text.trim()) return; root.extra = [...root.extra.filter(x => x.math), ...text.trim().split("\n").filter(Boolean).map(root.file)]; root.find(); } }
     }
 
     Rectangle {

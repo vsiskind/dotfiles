@@ -8,6 +8,7 @@ Singleton {
     id: root
     // a: accent, o: text on accent, p: panel, c: card, c2: raised, t: text, m: quiet text
     readonly property color a: colors.a
+    readonly property var choices: colors.choices
     readonly property color o: colors.o
     readonly property color p: colors.p
     readonly property color c: colors.c
@@ -59,6 +60,7 @@ Singleton {
             property string c2: "#2a2e38"
             property string t: "#eceef3"
             property string m: "#a2a7b3"
+            property var choices: []     // accents the wallpaper offers
         }
     }
 }
