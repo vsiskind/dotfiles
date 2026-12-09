@@ -19,7 +19,7 @@ if [ -e "$link" ] && [ ! -L "$link" ]; then stop "$link already exists and isn't
 
 packages=(quickshell hyprland matugen foot grim wf-recorder wl-clipboard cliphist librsvg python-pillow inter-font ttf-jetbrains-mono
     libqalculate pacman-contrib brightnessctl playerctl upower libnotify fd hyprsunset hyprpolkitagent bluez bluez-utils xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
-    qt6-svg qt6-imageformats qt6-wayland adw-gtk-theme nautilus papers loupe gnome-text-editor gnome-calculator mpv satty)
+    qt6-svg qt6-imageformats qt6-wayland adw-gtk-theme nautilus papers loupe gnome-text-editor gnome-calculator mpv satty gnome-keyring libsecret gcr seahorse)
 pacman -Qq tlp >/dev/null 2>&1 || packages+=(power-profiles-daemon)
 mapfile -t missing < <(pacman -T "${packages[@]}" || true)
 
@@ -102,6 +102,8 @@ DCONF_PROFILE="$repo/theme/dconf-profile" "$repo/bin/rice-theme" || echo "Colors
 systemctl --user mask localsearch-3.service localsearch-control-3.service >/dev/null 2>&1 || true
 
 sudo systemctl enable --now bluetooth.service || echo "Bluetooth could not be turned on."
+# A keyring for apps that save logins (ZapFast, the browser)
+systemctl --user enable gnome-keyring-daemon.socket >/dev/null 2>&1 || true
 
 say "6 of 6  The login screen"
 sudo tee /usr/share/wayland-sessions/rice.desktop >/dev/null <<EOF
@@ -137,6 +139,11 @@ user = "greeter"
 EOF
     [[ $dm == *.service && $dm != greetd.service ]] && sudo systemctl disable "$dm"
     sudo systemctl enable greetd.service
+    # Your login password also unlocks the keyring, so apps never ask for it
+    if ! grep -q pam_gnome_keyring /etc/pam.d/greetd; then
+        sudo sed -i '/^auth.*include/a auth       optional     pam_gnome_keyring.so' /etc/pam.d/greetd
+        echo 'session    optional     pam_gnome_keyring.so auto_start' | sudo tee -a /etc/pam.d/greetd >/dev/null
+    fi
     [ "$dm" = "automatic login" ] && echo "Your automatic login on the text console is still set up; remove /etc/systemd/system/getty@tty1.service.d to use this login screen."
     login=ours
 fi
