@@ -71,7 +71,7 @@ if c.motion ~= "Off" then
     anim("global", 3)
     anim("windows", 3, nil, true)
     anim("windowsIn", 3, "popin 92%", true)
-    anim("windowsOut", 1.8, "popin 92%")
+    anim("windowsOut", 3, "popin 92%", true)  -- the same as opening, played backwards
     anim("fade", 2)
     anim("border", 3)
     anim("workspaces", 3, c.ws_motion == "Fade" and "fade" or "slidefade 15%")

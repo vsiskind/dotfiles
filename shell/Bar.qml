@@ -95,7 +95,7 @@ PanelWindow {
         width: icons.width + 24
         color: statusArea.containsMouse ? Theme.c : Config.o.barStyle === "Full" ? "transparent" : Theme.p
         Accessible.role: Accessible.Button
-        Accessible.name: "Open panels. Battery " + System.charge + "%"
+        Accessible.name: "Open panels. Battery " + System.charge + "%" + (System.charging ? ", charging" : "") + (System.saver ? ", battery saver on" : "")
         MouseArea { id: statusArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Ui.toggleSide("right") }
         Row {
             id: icons
@@ -104,12 +104,13 @@ PanelWindow {
             spacing: 9
             Icon { visible: Config.o.showWifi; anchors.verticalCenter: parent.verticalCenter; name: Net.online ? "wifi" : "wifi_slash"; size: 19 }
             Icon { visible: Config.o.showVolume; anchors.verticalCenter: parent.verticalCenter; name: System.muted || !System.volume ? "speaker_slash_fill" : System.volume < 40 ? "speaker_1_fill" : "speaker_2_fill"; size: 19 }
+            Icon { visible: Config.o.showBattery && System.charging; anchors.verticalCenter: parent.verticalCenter; name: "bolt_fill"; size: 15; color: Theme.t }
             Item {
                 visible: Config.o.showBattery && System.hasBattery
                 anchors.verticalCenter: parent.verticalCenter
                 width: 33; height: 15
                 Rectangle { id: shell; width: 29; height: 15; radius: 5; color: Qt.alpha(Theme.t, .38) }
-                Item { width: 29 * System.charge / 100; height: 15; clip: true; Rectangle { width: 29; height: 15; radius: 5; color: System.charge <= 15 && !System.charging ? Theme.danger : System.charging ? Theme.a : Theme.t } }
+                Item { width: 29 * System.charge / 100; height: 15; clip: true; Rectangle { width: 29; height: 15; radius: 5; color: System.charge <= 15 && !System.charging ? Theme.danger : System.saver ? "#f2c230" : System.charging ? Theme.a : Theme.t } }
                 Rectangle { x: 30; y: 5; width: 2; height: 5; radius: 1; color: shell.color }
                 Txt { visible: Config.o.showPercent; anchors.centerIn: shell; text: System.charge; color: System.charge > 45 ? Theme.p : Theme.t; font { pixelSize: 11; weight: 700 } }
             }
