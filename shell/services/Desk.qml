@@ -130,11 +130,22 @@ Singleton {
     // shortcut: the four first wallpapers were replaced; drop this once nobody has them saved
     readonly property string wallpaper: Config.o.wallpaper && !/\/wallpapers\/(twilight-lake|alpine-sunset|rose-dunes|foggy-forest)\.jpg$/.test(Config.o.wallpaper) ? Config.o.wallpaper : Config.repo + "/wallpapers/geometric-circles.jpg"
     property var wallpapers: []
+    property var thumbs: ({})       // picture -> small copy
     Process {
         id: scan
-        command: ["sh", "-c", 'find -L "$1" "$2" -maxdepth 2 -type f \\( -iname "*.jpg" -o -iname "*.jpeg" -o -iname "*.png" -o -iname "*.webp" \\) 2>/dev/null | sort | head -60', "sh", Config.repo + "/wallpapers", Config.home + "/Pictures/Wallpapers"]
-        stdout: StdioCollector { onStreamFinished: root.wallpapers = text.trim().split("\n").filter(Boolean) }
+        command: ["python3", Config.repo + "/bin/rice-thumbs", Config.repo + "/wallpapers", Config.home + "/Pictures/Wallpapers"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const pics = [], small = {};
+                for (const l of text.trim().split("
+")) { const [p, t] = l.split("	"); if (p && t) { pics.push(p); small[p] = t; } }
+                root.thumbs = small;
+                if (JSON.stringify(pics) !== JSON.stringify(root.wallpapers)) root.wallpapers = pics;
+            }
+        }
     }
+    // Thumbnails are made in the background at start, so the first open is instant too.
+    Timer { interval: 4000; running: true; onTriggered: scan.running = true }
     function scanWallpapers(): void { scan.running = true; }
     function setWallpaper(path: string): void { Config.o.accentPick = 0; Config.o.wallpaper = path; }
 

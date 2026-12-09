@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+"""Small copies of the wallpapers, so the picker opens instantly.
+
+Prints one line per wallpaper: "picture<TAB>thumbnail". Thumbnails are only made once, and again when a picture changes."""
+import hashlib, os, pathlib, sys
+from PIL import Image
+
+CACHE = pathlib.Path(os.environ.get("XDG_CACHE_HOME") or pathlib.Path.home() / ".cache") / "rice/thumbs"
+KINDS = {".jpg", ".jpeg", ".png", ".webp"}
+W, H = 880, 496   # twice the largest card, for a sharp picture
+
+
+def thumb(src):
+    st = src.stat()
+    out = CACHE / (hashlib.sha1(f"{src}:{st.st_mtime_ns}:{st.st_size}".encode()).hexdigest()[:16] + ".jpg")
+    if not out.exists():
+        im = Image.open(src)
+        im.draft("RGB", (W, H))  # JPEGs decode at a smaller size directly: much faster
+        im = im.convert("RGB")
+        s = max(W / im.width, H / im.height)
+        im = im.resize((max(W, round(im.width * s)), max(H, round(im.height * s))), Image.LANCZOS)
+        x, y = (im.width - W) // 2, (im.height - H) // 2
+        tmp = out.with_suffix(".tmp")
+        im.crop((x, y, x + W, y + H)).save(tmp, "JPEG", quality=85)
+        tmp.replace(out)
+    return out
+
+
+def main(dirs):
+    CACHE.mkdir(parents=True, exist_ok=True)
+    found = []
+    for d in map(pathlib.Path, dirs):
+        if d.is_dir():
+            found += [p for p in d.rglob("*") if p.suffix.lower() in KINDS and p.is_file() and len(p.relative_to(d).parts) <= 2]
+    keep = set()
+    for p in sorted(found)[:60]:
+        try:
+            t = thumb(p)
+        except Exception as e:
+            print(f"skipped {p}: {e}", file=sys.stderr)
+            continue
+        keep.add(t)
+        print(f"{p}\t{t}", flush=True)
+    for old in CACHE.glob("*.jpg"):
+        if old not in keep:
+            old.unlink()
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

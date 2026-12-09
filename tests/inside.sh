@@ -68,7 +68,7 @@ ui act search; sleep 1; type " " .2; type "12*8" 2; snap 11-math .2; wtype -k Re
 ui act search; sleep 1; type " " .2; type "budget" 1.5; snap 12-files .2; wtype -k Escape; sleep .4
 
 echo "== wallpaper, screenshots"
-ui act pick; snap 13-wallpaper 1.5; wtype -k Right; sleep 4; check "arrow keys change the wallpaper" "$(get wallpaper | grep -c geometric-pastel)" 1; wtype -k Escape; sleep .5; snap 14-recolored
+ui act pick; snap 13-wallpaper 1.5; wtype -k Right; sleep .5; wtype -k Return; sleep 4; check "arrow keys and Enter change the wallpaper" "$(get wallpaper | grep -c geometric-pastel)" 1; wtype -k Escape; sleep .5; snap 14-recolored
 check "colors follow the wallpaper" "$(grep -c b1c5ff ~/.local/state/rice/colors.json)" 0
 ui set wallpaper "\"$repo/wallpapers/geometric-circles.jpg\"" > /dev/null; sleep 4
 ui set capMode '"Area"' > /dev/null; ui act shot; snap 15-area; ui act close

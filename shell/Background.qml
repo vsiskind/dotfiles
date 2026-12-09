@@ -27,7 +27,9 @@ PanelWindow {
         x: root.width / 2 - d / 2; y: 24 - d / 2; width: d; height: d
         radius: Config.o.reveal === "Circle" ? d / 2 : 0
         color: "transparent"
-        visible: anim.running || fade.running
+        // Stays up until the old picture has been swapped for the new one, so nothing flashes in between
+        property bool swapping: false
+        visible: anim.running || fade.running || swapping
         Image {
             id: next
             x: -hole.x; y: -hole.y; width: root.width; height: root.height
@@ -43,6 +45,10 @@ PanelWindow {
         NumberAnimation { id: anim; target: hole; property: "d"; from: 0; to: 2 * Math.hypot(root.width / 2, root.height); duration: Theme.t3 * 2; easing.type: Easing.InOutCubic; onFinished: root.finish() }
         NumberAnimation { id: fade; target: hole; property: "opacity"; from: 0; to: 1; duration: Theme.t3; onFinished: root.finish() }
     }
-    function finish() { shown = next.source; base.source = shown; }
-    Connections { target: base; function onStatusChanged() { if (base.status === Image.Ready) { hole.d = 0; next.source = ""; } } }
+    function finish() {
+        if (hole.d === 0) { hole.d = 2 * Math.hypot(root.width, root.height); hole.opacity = 1; }
+        hole.swapping = true;
+        shown = next.source; base.source = shown;
+    }
+    Connections { target: base; function onStatusChanged() { if (base.status === Image.Ready) { hole.swapping = false; hole.d = 0; next.source = ""; } } }
 }

@@ -63,7 +63,7 @@ E
 ui act dock; snap p-dock; ui act dockEnd
 ui act music; snap p-music; ui act music
 ui act power; snap p-power; ui act power
-ui act pick; snap p-wallpapers 2; ui act pick
+ui act pick; snap p-wallpapers 2; ui act pick; sleep 1; ui act pick; snap p-wallpapers2 1; ui state; ui act pick
 mkdir -p ~/Documents/"Team notes" ~/Pictures; : > ~/Documents/"Taxes 2026.pdf"; : > ~/Pictures/"tea garden.jpg"
 ui act search; sleep 1; wtype -k Escape; sleep .3; ui act search; sleep .6; [ "$(qs -c rice ipc call ui state | grep -c '"search"')" = 1 ] || ui act search; sleep .8; wtype -k Shift_L -s 100 "te"; snap p-search; ui act close; sleep .5
 ui set capMode '"Area"'; ui act shot; snap p-capture; ui act close

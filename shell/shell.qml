@@ -23,13 +23,17 @@ ShellRoot {
     Island { id: island; screen: root.main }
     Panels { screen: root.main; others: [island] }
     LazyLoader { active: root.keepSearch; Search { screen: root.main } }
-    LazyLoader { active: Ui.pop === "wallpaper"; WallpaperPicker { screen: root.main } }
+    LazyLoader { active: Ui.pop === "wallpaper" || root.keepPicker; WallpaperPicker { screen: root.main } }
     LazyLoader { active: Ui.island === "capture" && Config.o.capMode !== "Screen"; CaptureOverlay { screen: root.main } }
     LazyLoader { active: Ui.settings; SettingsWindow {} }
     Lock {}
     Idle {}
     // Search stays loaded for a little while, so opening it again is instant
     property bool keepSearch: false
+    // The picker too, for a minute
+    property bool keepPicker: false
+    Timer { id: pickerKeep; interval: 60000; onTriggered: root.keepPicker = false }
+    Connections { target: Ui; function onPopChanged() { if (Ui.pop === "wallpaper") { pickerKeep.stop(); root.keepPicker = true; } else if (root.keepPicker) pickerKeep.restart(); } }
     Timer { id: searchKeep; interval: 20000; onTriggered: root.keepSearch = false }
     Connections { target: Ui; function onPopChanged() { if (Ui.pop === "search") { searchKeep.stop(); root.keepSearch = true; } else searchKeep.restart(); } }
 
