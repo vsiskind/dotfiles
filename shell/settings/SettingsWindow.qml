@@ -61,6 +61,7 @@ FloatingWindow {
             ["Workspaces", [["fix", "", "Go to workspace 1 to 10", "Super + 1 to 0"], ["fix", "", "Send a window there", "Super + Shift + 1 to 0"], ["fix", "", "Next workspace", "Super + Tab"], ["fix", "", "Previous workspace", "Super + Shift + Tab"], ["fix", "", "Emergency exit", "Ctrl + Alt + Backspace"]]]]],
         "Trackpad": ["hand_draw_fill", "Device", [["Speed and feel", [["sl", "pointerSpeed", "Pointer speed", 0, 100, "%"], ["tog", "tapClick", "Tap to click"], ["sl", "scrollSpeed", "Scrolling speed", 20, 300, "%"], ["tog", "naturalScroll", "Natural scrolling"], ["sl", "swipeSpeed", "Workspace swipe speed", 50, 250, "%"]]], ["Three fingers", [["own", "Gestures", "3"]]], ["Four fingers", [["own", "Gestures", "4"]]]]],
         "Power": ["power", "Device", [["When idle", [["sl", "dimMinutes", "Dim the screen after", 1, 15, " min"], ["sl", "sleepMinutes", "Lock and sleep after", 2, 60, " min"]]], ["Power button", [["seg", "powerKey", "Pressing it", ["Show menu", "Sleep", "Nothing"]]]], ["Battery", [["sl", "saverAt", "Turn on battery saver at", 5, 50, "%"]]]]],
+        "Software": ["cube_box_fill", "System", [["Updates", [["own", "Updates"]]], ["Get apps", [["own", "Apps", "find"]]], ["Your apps", [["own", "Apps", "installed"]]]]],
         "Default apps": ["square_stack_3d_up_fill", "System", [["Open with", [["own", "DefaultApps"]]]]],
         "Backup": ["arrow_down_circle_fill", "System", [["Your setup", [["own", "Backup"]]]]]
     })

@@ -10,7 +10,7 @@ Column {
     width: parent?.width ?? 0
     readonly property bool panel: arg === "left" || arg === "right"
     readonly property var cards: ({ head: "Battery and power", tiles: "Quick buttons", sliders: "Brightness and volume", stats: "System usage", notes: "Notifications", timer: "Timer", calendar: "Calendar", clock: "Large clock", note: "Quick note" })
-    readonly property var tileNames: ({ wifi: "Wi-Fi", bluetooth: "Bluetooth", quiet: "Quiet", saver: "Battery saver", night: "Night light", wallpaper: "Wallpaper", screenshot: "Screenshot", keyboard: "Keyboard language", microphone: "Microphone", airplane: "Airplane mode", awake: "Stay awake", record: "Record", clipboard: "Clipboard", lock: "Lock" })
+    readonly property var tileNames: ({ wifi: "Wi-Fi", bluetooth: "Bluetooth", quiet: "Quiet", saver: "Battery saver", night: "Night light", wallpaper: "Wallpaper", screenshot: "Screenshot", keyboard: "Keyboard language", microphone: "Microphone", airplane: "Airplane mode", awake: "Stay awake", record: "Record", clipboard: "Clipboard", lock: "Lock", updates: "Updates" })
     readonly property var items: Config.o[arg] ?? []
     readonly property int least: arg === "layouts" ? 1 : 0
     property bool adding: false

@@ -14,7 +14,7 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     WlrLayershell.namespace: "rice-island"
-    WlrLayershell.layer: WlrLayer.Overlay
+    WlrLayershell.layer: WlrLayer.Top   // under fullscreen windows, like the bar
     WlrLayershell.keyboardFocus: view === "capture" ? WlrKeyboardFocus.Exclusive : Ui.menuOpen ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
     mask: Region { item: shape; radius: shape.radius }
 

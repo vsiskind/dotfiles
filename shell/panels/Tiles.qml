@@ -23,7 +23,8 @@ Grid {
         awake: ["eye_fill", "Stay awake", System.awake ? "On" : "Off", System.awake, () => System.awake = !System.awake, ""],
         record: ["videocam_fill", "Record", "Screen", false, () => { Config.o.capType = "Video"; Ui.capture(); }, ""],
         clipboard: ["doc_on_clipboard_fill", "Clipboard", "History", false, () => Ui.togglePop("search", true), ""],
-        lock: ["lock_fill", "Lock", "Now", false, () => Ui.lock(), ""]
+        lock: ["lock_fill", "Lock", "Now", false, () => Ui.lock(), ""],
+        updates: ["arrow_down_circle_fill", "Updates", Software.updates.length ? Software.updates.length + " ready" : "Up to date", Software.updates.length > 0, () => Ui.openSettings("Software"), ""]
     })
     Repeater {
         model: Config.o.tiles.filter(k => root.all[k])

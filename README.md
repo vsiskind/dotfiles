@@ -106,6 +106,7 @@ They're all listed in **Settings → Keyboard**. To add one, use **Your shortcut
 - **Trackpad:** choose what three- and four-finger swipes and pinches do.
 - **Top-left icon:** pick a symbol, or use your own letter.
 - **Colors:** follow the wallpaper or choose an accent, in dark or light.
+- **Updates and apps:** Settings → Software tells you when updates are ready, and finds, installs and removes apps, including the AUR with yay or paru.
 - **Moving to another computer?** Settings → Backup saves everything to one file.
 
 <br>

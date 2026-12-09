@@ -75,6 +75,11 @@ grep -q 'binds = {{ keys' ~/.local/state/rice/hypr.lua || echo 'FAIL  shortcuts 
 qs -c rice ipc call ui set gestures ' ["3 left|do|slide", "3 right|do|slide", "3 up|do|dockOpen", "4 down|run|foot -e \"x\"", "4 pinchin|do|win:tabnext", "4 pinchout|do|search", "4 left|do|nextSong", "4 right|app|helium", "4 up|do|side"]'; sleep 2
 grep -oE '(gestures|scroll) = .*' ~/.local/state/rice/hypr.lua; /tmp/Hyprland --verify-config --config "$repo/hypr/hyprland.lua" 2>&1 | tail -3
 ui page Trackpad; snap p-trackpad 2
+printf "#!/bin/sh
+echo \"firefox 140.0-1 -> 141.0-1\"
+echo \"mesa 1:25.1-1 -> 1:25.2-1\"
+" > /tmp/bin/checkupdates; chmod +x /tmp/bin/checkupdates
+ui page Software; snap p-software 3
 ui page Keyboard; snap p-keyboard 2; ui page Bluetooth; snap p-bluetooth 2
 python -c "import json;d=json.load(open('/home/rice/.local/state/rice/colors.json'));print('accent before',d['a'],d['choices'])"; ui set accentPick 1; sleep 6; python -c "import json;print('accent after',json.load(open('/home/rice/.local/state/rice/colors.json'))['a'])"; ui set accentPick 0; sleep 4
 cat > ~/.local/share/applications/fakebrowser.desktop <<'B'

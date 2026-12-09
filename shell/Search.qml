@@ -68,9 +68,9 @@ PanelWindow {
                 add([{ icon: "preferences-system", name: "Settings", note: "Open", run: () => Ui.openSettings("") }], 5);
             }
             if (o.findSettings) {
-                add(["Wallpaper and color", "Icons and text", "Windows", "Animations", "Top bar", "Island", "Panels", "Dock", "Search", "Notifications", "Lock screen", "Screenshots", "Wi-Fi", "Bluetooth", "Display", "Sound", "Keyboard", "Trackpad", "Power", "Default apps", "Backup"].map(p => ({ glyph: "gear_alt_fill", name: p, note: "Settings", run: () => Ui.openSettings(p) })), -5);
+                add(["Wallpaper and color", "Icons and text", "Windows", "Animations", "Top bar", "Island", "Panels", "Dock", "Search", "Notifications", "Lock screen", "Screenshots", "Wi-Fi", "Bluetooth", "Display", "Sound", "Keyboard", "Trackpad", "Power", "Software", "Default apps", "Backup"].map(p => ({ glyph: "gear_alt_fill", name: p, note: "Settings", run: () => Ui.openSettings(p) })), -5);
                 add([{ glyph: "photo_fill", name: "Change wallpaper", note: "Action", run: () => { Desk.scanWallpapers(); Ui.togglePop("wallpaper", false); } }, { glyph: "doc_on_clipboard_fill", name: "Clipboard history", note: "Action", keep: true, run: () => Ui.clip = true },
-                    { glyph: "camera_viewfinder", name: "Take a screenshot", note: "Action", run: () => Ui.capture() }, { glyph: "lock_fill", name: "Lock", note: "Action", run: () => Ui.lock() }, { glyph: "power", name: "Shut down or restart", note: "Action", run: () => Ui.showIsland("power", 0) }], -4);
+                    { glyph: "camera_viewfinder", name: "Take a screenshot", note: "Action", run: () => Ui.capture() }, { glyph: "lock_fill", name: "Lock", note: "Action", run: () => Ui.lock() }, { glyph: "cube_box_fill", name: "Install or remove apps", note: "Action", run: () => Ui.openSettings("Software") }, { glyph: "arrow_down_circle_fill", name: "Update the system", note: "Action", run: () => Ui.openSettings("Software") }, { glyph: "power", name: "Shut down or restart", note: "Action", run: () => Ui.showIsland("power", 0) }], -4);
             }
             r.sort((x, y) => y.score - x.score || x.name.localeCompare(y.name));
             const math = extra.filter(x => x.math), room = Math.max(1, o.findMax - (o.findWeb ? 1 : 0) - math.length);
