@@ -26,7 +26,8 @@ mapfile -t missing < <(pacman -T "${packages[@]}" || true)
 say "1 of 5  Programs"
 if [ "${#missing[@]}" -gt 0 ]; then
     echo "To install: ${missing[*]}"
-    sudo pacman -S --needed "${missing[@]}" || stop "Installing failed. Update your system first (on Omarchy: omarchy update), then run this again."
+    # --ask=4 answers yes when a package we want (nautilus) conflicts with one you have: the old one goes
+    sudo pacman -S --needed --ask=4 "${missing[@]}" || stop "Installing failed. Update your system first (on Omarchy: omarchy update), then run this again."
 else echo "Everything is already here."; fi
 
 version=$(Hyprland --version 2>/dev/null || true)
