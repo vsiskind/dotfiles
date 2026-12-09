@@ -40,7 +40,7 @@ SWAYSOCK=$(ls $XDG_RUNTIME_DIR/sway-ipc.* | head -1)
 pipewire > /dev/null 2>&1 & sleep 1; wireplumber > /dev/null 2>&1 & sleep 2
 pw-cli create-node adapter '{ factory.name=support.null-audio-sink node.name=speakers node.description=Speakers media.class=Audio/Sink object.linger=true audio.position=[FL FR] }' > /dev/null 2>&1
 python /d/tests/fake_hyprland.py 2> /dev/null &
-python /d/tests/fake_player.py "$repo/wallpapers/ghibli-farmhouse.jpg" 2> /dev/null &
+python /d/tests/fake_player.py "$repo/wallpapers/ghibli-lone-tree.jpg" 2> /dev/null &
 sleep 1
 qs -c rice > /o/photos.log 2>&1 & shell=$!
 sleep 7
@@ -67,8 +67,8 @@ ui act pick; snap p-wallpapers 2; ui act pick; sleep 1; ui act pick; snap p-wall
 mkdir -p ~/Documents/"Team notes" ~/Pictures; : > ~/Documents/"Taxes 2026.pdf"; : > ~/Pictures/"tea garden.jpg"
 ui act search; sleep 1; wtype -k Escape; sleep .3; ui act search; sleep .6; [ "$(qs -c rice ipc call ui state | grep -c '"search"')" = 1 ] || ui act search; sleep .8; wtype -k Shift_L -s 100 "te"; snap p-search; ui act close; sleep .5
 ui set capMode '"Area"'; ui act shot; snap p-capture; ui act close
-for w in geometric-circles nature-misty-lake ghibli-farmhouse geometric-ribbon; do ui set wallpaper "\"$repo/wallpapers/$w.jpg\""; sleep 7; ui act side; ui act dock; snap "p-theme-$w" 2; ui act dockEnd; ui act side; sleep 1; done
-ui set wallpaper "\"$repo/wallpapers/geometric-circles.jpg\""; sleep 6;
+for w in nature-misty-lake ghibli-lone-tree nature-snowy-peaks nature-pink-morning; do ui set wallpaper "\"$repo/wallpapers/$w.jpg\""; sleep 7; ui act side; ui act dock; snap "p-theme-$w" 2; ui act dockEnd; ui act side; sleep 1; done
+ui set wallpaper "\"$repo/wallpapers/nature-misty-lake.jpg\""; sleep 6;
 qs -c rice ipc call ui set binds ' ["CTRL + ALT + code:28|Ctrl + Alt + T|run|foot -e sh -c \"echo hi\" ]] -- end", "code:71|F5|app|helium", "ALT + code:40|Alt + D|do|side"]'; sleep 2
 cp /usr/bin/Hyprland /tmp/Hyprland; /tmp/Hyprland --verify-config --config "$repo/hypr/hyprland.lua" 2>&1 | grep -q 'config ok' && echo "ok    Hyprland accepts custom shortcuts" || echo "FAIL  custom shortcuts"
 grep -q 'binds = {{ keys' ~/.local/state/rice/hypr.lua || echo 'FAIL  shortcuts were not saved'; grep -o 'binds = .*' ~/.local/state/rice/hypr.lua | cut -c1-230

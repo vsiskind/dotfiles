@@ -129,7 +129,7 @@ They're all listed in **Settings → Keyboard**. To add one, use **Your shortcut
 | [`shell`](shell) | Everything you see |
 | [`hypr`](hypr) | Window manager setup; reads its options from the Settings app |
 | [`bin`](bin) | Small helpers: recoloring, recording, starting the session |
-| [`wallpapers`](wallpapers) | Nine to start with: geometric, nature and countryside |
+| [`wallpapers`](wallpapers) | Five to start with: nature and countryside |
 | [`tests`](tests) | Runs the real shell in an Arch Linux container: `tests/quick.sh` |
 
 </details>

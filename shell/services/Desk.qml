@@ -153,7 +153,7 @@ Singleton {
 
     // ---- Wallpaper and colors
     // shortcut: the four first wallpapers were replaced; drop this once nobody has them saved
-    readonly property string wallpaper: Config.o.wallpaper && !/\/wallpapers\/(twilight-lake|alpine-sunset|rose-dunes|foggy-forest)\.jpg$/.test(Config.o.wallpaper) ? Config.o.wallpaper : Config.repo + "/wallpapers/geometric-circles.jpg"
+    readonly property string wallpaper: Config.o.wallpaper && !/\/wallpapers\/(twilight-lake|alpine-sunset|rose-dunes|foggy-forest|geometric-circles|geometric-pastel|geometric-ribbon|ghibli-farmhouse)\.jpg$/.test(Config.o.wallpaper) ? Config.o.wallpaper : Config.repo + "/wallpapers/nature-misty-lake.jpg"
     property var wallpapers: []
     property var thumbs: ({})       // picture -> small copy
     Process {

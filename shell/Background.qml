@@ -35,7 +35,7 @@ PanelWindow {
             x: -hole.x; y: -hole.y; width: root.width; height: root.height
             fillMode: Image.PreserveAspectCrop; sourceSize: Qt.size(root.width, root.height); asynchronous: true; cache: false
             onStatusChanged: {
-                if (status === Image.Error && source != "") { if (root.shown === "") base.source = "file://" + Config.repo + "/wallpapers/geometric-circles.jpg"; return; }
+                if (status === Image.Error && source != "") { if (root.shown === "") base.source = "file://" + Config.repo + "/wallpapers/nature-misty-lake.jpg"; return; }
                 if (status !== Image.Ready) return;
                 if (root.shown === "" || Theme.k === 0) root.finish();
                 else if (Config.o.reveal === "Circle") { hole.opacity = 1; anim.restart(); }

@@ -48,7 +48,7 @@ def palette(s):
     kind = {"Muted": "scheme-neutral", "Vivid": "scheme-vibrant"}.get(s.get("palette"), "scheme-tonal-spot")
     wall = pathlib.Path(s.get("wallpaper") or "")
     if not wall.is_file():
-        wall = REPO / "wallpapers/geometric-circles.jpg"
+        wall = REPO / "wallpapers/nature-misty-lake.jpg"
     accent = str(s.get("accent", ""))
     choices = accent_choices(wall)
     pick = s.get("accentPick") if isinstance(s.get("accentPick"), int) else 0
@@ -348,7 +348,7 @@ def greeter(c, s):
     from PIL import Image
     wall = pathlib.Path(s.get("wallpaper") or "")
     if not wall.is_file():
-        wall = REPO / "wallpapers/geometric-circles.jpg"
+        wall = REPO / "wallpapers/nature-misty-lake.jpg"
     im = Image.open(wall)
     im.draft("RGB", (1920, 1080))
     im = im.convert("RGB")

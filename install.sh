@@ -18,13 +18,8 @@ link=$config/quickshell/rice
 if [ -e "$link" ] && [ ! -L "$link" ]; then stop "$link already exists and isn't ours. Move it away first."; fi
 
 packages=(quickshell hyprland matugen foot grim wf-recorder wl-clipboard cliphist librsvg python-pillow inter-font ttf-jetbrains-mono
-<<<<<<< Updated upstream
     libqalculate pacman-contrib brightnessctl playerctl upower libnotify fd hyprsunset hyprpolkitagent bluez bluez-utils xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
     qt6-svg qt6-imageformats qt6-wayland adw-gtk-theme nautilus papers loupe gnome-text-editor gnome-calculator mpv satty)
-=======
-    libqalculate brightnessctl playerctl upower libnotify fd hyprsunset hyprpolkitagent xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
-    qt6-svg qt6-imageformats qt6-wayland adw-gtk-theme  papers loupe gnome-text-editor gnome-calculator mpv satty)
->>>>>>> Stashed changes
 pacman -Qq tlp >/dev/null 2>&1 || packages+=(power-profiles-daemon)
 mapfile -t missing < <(pacman -T "${packages[@]}" || true)
 
