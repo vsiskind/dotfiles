@@ -63,16 +63,20 @@ if c.motion ~= "Off" then
     hl.curve("ease", { type = "bezier", points = { { 0.2, 0.9 }, { 0.25, 1 } } })
     hl.curve("bounce", { type = "spring", mass = 1, stiffness = 260, damping = 26 })
     local lively = c.motion == "Lively"
-    local function anim(leaf, speed, style, springy)
+    -- Closing eases in instead: the window stays visible and then shrinks away. An ease-out close is
+    -- 90% gone in the first frames, which looks like a flash.
+    hl.curve("close", { type = "bezier", points = { { 0.4, 0 }, { 0.6, 1 } } })
+    local function anim(leaf, speed, style, springy, curve)
         local t = { leaf = leaf, enabled = true, speed = speed * k, style = style }
-        if springy and lively then t.spring = "bounce" else t.bezier = "ease" end
+        if springy and lively then t.spring = "bounce" else t.bezier = curve or "ease" end
         hl.animation(t)
     end
     anim("global", 3)
     anim("windows", 3, nil, true)
     anim("windowsIn", 3, "popin 92%", true)
-    anim("windowsOut", 3, "popin 92%", true)  -- the same as opening, played backwards
+    anim("windowsOut", 3, "popin 88%", false, "close")
     anim("fade", 2)
+    anim("fadeOut", 3, nil, false, "close")
     anim("border", 3)
     anim("workspaces", 3, c.ws_motion == "Fade" and "fade" or "slidefade 15%")
     -- The shell animates its own windows

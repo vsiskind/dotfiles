@@ -15,8 +15,8 @@ Singleton {
     readonly property var bat: UPower.displayDevice
     readonly property bool hasBattery: bat?.isLaptopBattery ?? false
     readonly property int charge: Math.round((bat?.percentage ?? 1) * 100)
-    // Plugged in or charging. The battery's own state too, because some laptops (Chromebooks) report on-battery late or never.
-    readonly property bool charging: hasBattery && (!UPower.onBattery || bat.state === UPowerDeviceState.Charging || bat.state === UPowerDeviceState.PendingCharge)
+    // The battery's own state: UPower's plugged-in flag is wrong on some laptops (Chromebooks). Full on the charger counts too.
+    readonly property bool charging: hasBattery && (bat.state === UPowerDeviceState.Charging || (bat.state === UPowerDeviceState.FullyCharged && !UPower.onBattery))
     readonly property string batteryNote: {
         if (!hasBattery) return "Plugged in";
         const s = charging ? bat.timeToFull : bat.timeToEmpty;
