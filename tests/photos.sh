@@ -77,5 +77,16 @@ grep -oE '(gestures|scroll) = .*' ~/.local/state/rice/hypr.lua; /tmp/Hyprland --
 ui page Trackpad; snap p-trackpad 2
 ui page Keyboard; snap p-keyboard 2; ui page Bluetooth; snap p-bluetooth 2
 python -c "import json;d=json.load(open('/home/rice/.local/state/rice/colors.json'));print('accent before',d['a'],d['choices'])"; ui set accentPick 1; sleep 6; python -c "import json;print('accent after',json.load(open('/home/rice/.local/state/rice/colors.json'))['a'])"; ui set accentPick 0; sleep 4
+cat > ~/.local/share/applications/fakebrowser.desktop <<'B'
+[Desktop Entry]
+Type=Application
+Name=Fake Browser
+Exec=/tmp/bin/fakebrowser %U
+Categories=Network;WebBrowser;
+B
+printf '#!/bin/sh
+echo "started $*" >> /tmp/browser.log
+' > /tmp/bin/fakebrowser; chmod +x /tmp/bin/fakebrowser
+sleep 3; ui browser; sleep 1; cat /tmp/browser.log 2>/dev/null || echo "browser did not start"
 ui page "Wallpaper and color"; snap p-settings 2; ui act lock; snap p-lock 2
 grep -E 'WARN|ERROR' /o/photos.log | sed 's/\x1b\[[0-9;]*m//g' | grep -vE 'built against|hyprland|GlobalShortcut|portal|wl_keyboard|XDG_CURRENT|compositor|DBus|bluez|PowerProfiles' | sort | uniq -c | head -12

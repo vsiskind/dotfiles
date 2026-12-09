@@ -127,7 +127,7 @@ bind("SUPER + W", hl.dsp.window.close())
 bind("SUPER + T", hl.dsp.window.float({ action = "toggle" }))
 bind("SUPER + F", hl.dsp.window.fullscreen({ mode = "fullscreen" }))
 bind("SUPER + J", hl.dsp.layout("togglesplit"))
-bind("SUPER + SHIFT + RETURN", hl.dsp.exec_cmd("xdg-open https://duckduckgo.com"))
+bind("SUPER + SHIFT + RETURN", hl.dsp.exec_cmd("qs -c rice ipc call ui browser"))
 bind("SUPER + SHIFT + F", hl.dsp.exec_cmd("nautilus --new-window"))
 for _, d in ipairs({ "left", "right", "up", "down" }) do
     bind("SUPER + " .. d, hl.dsp.focus({ direction = d }))

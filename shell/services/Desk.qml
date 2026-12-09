@@ -63,6 +63,31 @@ Singleton {
         else entry.execute();
     }
 
+    // ---- The browser. Links go through the same command as the dock, so they land in the browser that's already open
+    // instead of starting a second copy that can't open your profile.
+    property string browserId: ""
+    Process {
+        running: true
+        command: ["sh", "-c", "xdg-settings get default-web-browser 2>/dev/null || xdg-mime query default x-scheme-handler/https"]
+        stdout: StdioCollector { onStreamFinished: root.browserId = text.trim().replace(/\.desktop$/, "") }
+    }
+    function browser(): var {
+        DesktopEntries.applications.values.length;
+        return (browserId && app(browserId)) || DesktopEntries.applications.values.find(e => e.categories.includes("WebBrowser")) || null;
+    }
+    function openBrowser(): void { launch(browser()); }
+    function openUrl(url: string): void {
+        Ui.pop = "";
+        const e = browser();
+        if (!e) return Quickshell.execDetached(["xdg-open", url]);
+        // %u and %U take the link; other field codes are dropped
+        const cmd = e.command.flatMap(a => /^%[uU]$/.test(a) ? [url] : /^%[a-zA-Z]$/.test(a) ? [] : [a]);
+        if (!e.command.some(a => /^%[uU]$/.test(a))) cmd.push(url);
+        Quickshell.execDetached(cmd);
+        const w = windowOf(e);
+        if (w) dispatch('hl.dsp.focus({ window = "address:0x' + w.address.replace(/^0x/, "") + '" })');
+    }
+
     // ---- App icons, drawn by bin/rice-icons
     property var iconMap: ({})
     FileView {

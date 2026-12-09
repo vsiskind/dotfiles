@@ -90,6 +90,7 @@ ShellRoot {
         target: "ui"
         function act(name: string): void { root.act(name); }
         function launch(id: string): void { Desk.launch(Desk.app(id)); }
+        function browser(): void { Desk.openBrowser(); }
         function page(name: string): void { Ui.openSettings(name); }
         function state(): string { return JSON.stringify({ island: Ui.island, side: Ui.side, pop: Ui.pop, locked: Ui.locked, settings: Ui.settings }); }
         function set(key: string, json: string): string { if (!(key in Config.defaults)) return "unknown setting"; Config.set(key, JSON.parse(json)); return "ok"; }

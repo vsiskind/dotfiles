@@ -78,7 +78,7 @@ PanelWindow {
             const files = extra.filter(x => !x.math).map(x => Object.assign(x, { score: score(x.name, l) || 10 })).sort((x, y) => y.score - x.score);
             const keep = Math.min(2, files.length, room), top = [...r, ...files.slice(keep)].sort((x, y) => y.score - x.score).slice(0, room - keep);
             r = [...math, ...top, ...files.slice(0, keep)];
-            if (o.findWeb) r.push({ glyph: "search", name: q, note: "Search " + o.engine, run: () => Quickshell.execDetached(["xdg-open", engines[o.engine] + encodeURIComponent(q)]) });
+            if (o.findWeb) r.push({ glyph: "search", name: q, note: "Search " + o.engine, run: () => Desk.openUrl(engines[o.engine] + encodeURIComponent(q)) });
         }
         results = r; sel = 0;
     }
