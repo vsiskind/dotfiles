@@ -15,7 +15,20 @@ Singleton {
     // The laptop's own battery: the combined "display device" reports the charger on some laptops (Chromebooks), so it jumps to 100%
     readonly property var bat: UPower.devices.values.find(d => d.isLaptopBattery) ?? UPower.displayDevice
     readonly property bool hasBattery: bat?.isLaptopBattery ?? false
-    readonly property int charge: Math.round((bat?.percentage ?? 1) * 100)
+    readonly property real reported: (bat?.percentage ?? 1) * 100
+    readonly property int charge: Math.round(guessing ? guess : reported)
+    // Some batteries (Chromebooks) claim 100% the moment the charger goes in. Then count up from the last real
+    // level by how fast it's actually charging, and only show 100 once it stops charging.
+    property real guess: -1
+    readonly property bool guessing: guess >= 0 && reported >= 99.5 && bat.state === UPowerDeviceState.Charging
+    // A jump up without charging is the charger going in a moment before the state says so: not real
+    onReportedChanged: if (bat?.state !== UPowerDeviceState.Charging && (guess < 0 || reported <= guess + 2)) guess = reported
+    Connections { target: root.bat; function onStateChanged() { if (root.bat.state !== UPowerDeviceState.Charging) root.guess = root.reported; } }
+    Timer {
+        interval: 20000; repeat: true; running: root.guessing
+        onTriggered: if (root.bat.energyCapacity > 0) root.guess = Math.min(99, root.guess + Math.abs(root.bat.changeRate) * interval / 3600000 / root.bat.energyCapacity * 100)
+    }
+    Component.onCompleted: if (hasBattery && bat.state !== UPowerDeviceState.Charging) guess = reported
     // The battery's own state: UPower's plugged-in flag is wrong on some laptops (Chromebooks). Full on the charger counts too.
     readonly property bool charging: hasBattery && (bat.state === UPowerDeviceState.Charging || (bat.state === UPowerDeviceState.FullyCharged && !UPower.onBattery))
     readonly property string batteryNote: {
