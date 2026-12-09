@@ -161,12 +161,17 @@ def terminal(c, mode, s):
     tint = [h(mix("#" + b, c["a"], .25)) for b in base]
     dim = [h(c["c2"]), *tint, h(c["m"])]
     bright = [h(mix(c["c2"], c["m"], .5)), *[h(mix("#" + t, c["t"], .25)) for t in tint], h(c["t"])]
-    sec = "colors-light" if mode == "light" else "colors-dark"
     op = max(50, min(100, int(s.get("termOpacity", 90) or 90))) / 100
-    lines = ["font=JetBrains Mono:size=11", "pad=22x18", "", "[scrollback]", "lines=4000", "", "[cursor]", "style=block", "blink=no", "", "[mouse]", "hide-when-typing=yes", "", "[main]", f"initial-color-theme={'light' if mode == 'light' else 'dark'}", "", f"[{sec}]",
-             f"alpha={op:.2f}", f"background={h(c['p'])}", f"foreground={h(c['t'])}", f"cursor={h(c['p'])} {h(c['a'])}", f"selection-background={h(c['a'])}", f"selection-foreground={h(c['o'])}"]
-    lines += [f"regular{i}={v}" for i, v in enumerate(dim)] + [f"bright{i}={v}" for i, v in enumerate(bright)]
-    write(STATE / "foot.ini", "\n".join(lines) + "\n")
+    names = ["black", "red", "green", "yellow", "blue", "magenta", "cyan", "white"]
+    q = lambda v: f'"#{v}"'
+    lines = ["# Written by rice-theme from the wallpaper", "[window]", "padding = { x = 22, y = 18 }", f"opacity = {op:.2f}", "",
+             "[font]", 'normal = { family = "JetBrains Mono" }', "size = 11", "", "[scrolling]", "history = 4000", "",
+             "[cursor]", 'style = { shape = "Block", blinking = "Never" }', "", "[mouse]", "hide_when_typing = true", "",
+             "[colors.primary]", f"background = {q(h(c['p']))}", f"foreground = {q(h(c['t']))}", "",
+             "[colors.cursor]", f"text = {q(h(c['p']))}", f"cursor = {q(h(c['a']))}", "",
+             "[colors.selection]", f"text = {q(h(c['o']))}", f"background = {q(h(c['a']))}", "", "[colors.normal]"]
+    lines += [f"{n} = {q(v)}" for n, v in zip(names, dim)] + ["", "[colors.bright]"] + [f"{n} = {q(v)}" for n, v in zip(names, bright)]
+    write(STATE / "alacritty.toml", "\n".join(lines) + "\n")
 
 
 MARK = "/* Written by rice-theme. Run uninstall.sh to remove. */"
@@ -230,7 +235,7 @@ def icon_names():
 
 
 # Names our theme knows under another name
-ALIAS = {"zapfast": "whatsapp", "spotifast": "spotify-client", "helium-browser": "helium", "foot": "terminal", "org.codeberg.dnkl.foot": "terminal", "code": "visual-studio-code", "com.visualstudio.code": "visual-studio-code", "vscode": "visual-studio-code", "org.gnome.Nautilus": "file-manager", "org.gnome.Papers": "accessories-document-viewer", "org.gnome.TextEditor": "accessories-text-editor", "org.gnome.Calculator": "calc"}
+ALIAS = {"zapfast": "whatsapp", "spotifast": "spotify-client", "helium-browser": "helium", "foot": "terminal", "org.codeberg.dnkl.foot": "terminal", "alacritty": "terminal", "Alacritty": "terminal", "code": "visual-studio-code", "com.visualstudio.code": "visual-studio-code", "vscode": "visual-studio-code", "org.gnome.Nautilus": "file-manager", "org.gnome.Papers": "accessories-document-viewer", "org.gnome.TextEditor": "accessories-text-editor", "org.gnome.Calculator": "calc"}
 
 
 def find_icon(name):

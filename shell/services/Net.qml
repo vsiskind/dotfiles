@@ -57,7 +57,7 @@ Singleton {
         stdout: StdioCollector { onStreamFinished: root.iwdUp = text.trim() === "up" }
     }
     Timer { interval: 20000; repeat: true; triggeredOnStart: true; running: !root.managed; onTriggered: iwd.running = true }
-    function openTool(): void { Quickshell.execDetached(["sh", "-c", "command -v impala >/dev/null && exec foot impala || exec foot iwctl"]); Ui.closeAll(); }
+    function openTool(): void { Quickshell.execDetached(["sh", "-c", "command -v impala >/dev/null && exec alacritty -e impala || exec alacritty -e iwctl"]); Ui.closeAll(); }
 
     // ---- Bluetooth
     readonly property var adapter: Bluetooth.defaultAdapter

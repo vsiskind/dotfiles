@@ -1,5 +1,5 @@
 // Your own keyboard shortcuts: press any keys, then choose an app, an action or a command.
-// Each one is saved as "KEYS|LABEL|KIND|VALUE", for example "CTRL + ALT + code:28|Ctrl + Alt + T|app|foot".
+// Each one is saved as "KEYS|LABEL|KIND|VALUE", for example "CTRL + ALT + code:28|Ctrl + Alt + T|app|Alacritty".
 import QtQuick
 import Quickshell
 import Quickshell.Io

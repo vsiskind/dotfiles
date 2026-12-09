@@ -81,7 +81,7 @@ Singleton {
         property int islandWidth: 204
         property int holdMs: 260
         // Dock
-        property var dock: ["helium", "zapfast", "spotifast", "org.gnome.Nautilus", "foot", "code", "rice-settings"]
+        property var dock: ["helium", "zapfast", "spotifast", "org.gnome.Nautilus", "Alacritty", "code", "rice-settings"]
         property int dockSize: 46
         property bool dockDots: true
         // Panels
@@ -159,6 +159,8 @@ Singleton {
         printErrors: false
         onFileChanged: reload()
         onAdapterUpdated: saver.restart()
+        // The terminal used to be foot
+        onLoaded: if (data.dock.includes("foot")) data.dock = data.dock.map(id => id === "foot" ? "Alacritty" : id)
         onLoadFailed: error => { if (error === FileViewError.FileNotFound) saver.restart(); }
         adapter: Settings { id: data }
     }

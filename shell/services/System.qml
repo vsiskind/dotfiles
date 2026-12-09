@@ -20,12 +20,19 @@ Singleton {
     // Some batteries (Chromebooks) claim 100% the moment the charger goes in. Then count up from the last real
     // level by how fast it's actually charging, and only show 100 once it stops charging.
     property real guess: -1
-    readonly property bool guessing: guess >= 0 && reported >= 99.5 && bat.state === UPowerDeviceState.Charging
-    // A jump up without charging is the charger going in a moment before the state says so: not real
+    // A sudden jump up is the firmware, not the battery; it's real only once charging is done
+    readonly property bool guessing: guess >= 0 && reported > guess + 2 && bat.state !== UPowerDeviceState.FullyCharged
     onReportedChanged: if (bat?.state !== UPowerDeviceState.Charging && (guess < 0 || reported <= guess + 2)) guess = reported
-    Connections { target: root.bat; function onStateChanged() { if (root.bat.state !== UPowerDeviceState.Charging) root.guess = root.reported; } }
+    Connections {
+        target: root.bat
+        function onStateChanged() {
+            const s = root.bat.state;
+            if (s === UPowerDeviceState.FullyCharged || s === UPowerDeviceState.PendingCharge) root.guess = root.reported;
+            else if (s !== UPowerDeviceState.Charging && root.reported <= root.guess + 2) root.guess = root.reported;
+        }
+    }
     Timer {
-        interval: 20000; repeat: true; running: root.guessing
+        interval: 20000; repeat: true; running: root.guessing && root.bat.state === UPowerDeviceState.Charging
         onTriggered: if (root.bat.energyCapacity > 0) root.guess = Math.min(99, root.guess + Math.abs(root.bat.changeRate) * interval / 3600000 / root.bat.energyCapacity * 100)
     }
     Component.onCompleted: if (hasBattery && bat.state !== UPowerDeviceState.Charging) guess = reported

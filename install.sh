@@ -17,7 +17,7 @@ free=$(($(stat -f -c '%a*%S' "$HOME") / 1048576))
 link=$config/quickshell/rice
 if [ -e "$link" ] && [ ! -L "$link" ]; then stop "$link already exists and isn't ours. Move it away first."; fi
 
-packages=(quickshell hyprland matugen foot grim wf-recorder wl-clipboard cliphist librsvg python-pillow inter-font ttf-jetbrains-mono
+packages=(quickshell hyprland matugen alacritty grim wf-recorder wl-clipboard cliphist librsvg python-pillow inter-font ttf-jetbrains-mono
     libqalculate pacman-contrib brightnessctl playerctl upower libnotify fd hyprsunset hyprpolkitagent bluez bluez-utils xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
     qt6-svg qt6-imageformats qt6-wayland adw-gtk-theme nautilus papers loupe gnome-text-editor gnome-calculator mpv satty gnome-keyring libsecret gcr seahorse)
 pacman -Qq tlp >/dev/null 2>&1 || packages+=(power-profiles-daemon)
@@ -101,6 +101,14 @@ DCONF_PROFILE="$repo/theme/dconf-profile" "$repo/bin/rice-theme" || echo "Colors
 # Nautilus brings a file indexer that slows down small laptops
 systemctl --user mask localsearch-3.service localsearch-control-3.service >/dev/null 2>&1 || true
 
+# The terminal takes its colors from the wallpaper, however it's opened
+if [ ! -e "$config/alacritty/alacritty.toml" ]; then
+    mkdir -p "$config/alacritty"
+    printf '[general]\nimport = ["%s/rice/alacritty.toml"]\n' "$state" > "$config/alacritty/alacritty.toml"
+elif ! grep -q rice/alacritty.toml "$config/alacritty/alacritty.toml"; then
+    echo "You have your own $config/alacritty/alacritty.toml; add this line under [general] for the rice colors: import = [\"$state/rice/alacritty.toml\"]"
+fi
+
 sudo systemctl enable --now bluetooth.service || echo "Bluetooth could not be turned on."
 # A keyring for apps that save logins (ZapFast, the browser)
 systemctl --user enable gnome-keyring-daemon.socket >/dev/null 2>&1 || true
@@ -128,13 +136,20 @@ if [ -z "$dm" ] || [ "$dm" = greetd.service ] || ask "You log in through ${dm%.s
     name=$(getent passwd "$(id -un)" | cut -d: -f5 | cut -d, -f1)
     python3 -c 'import json,sys; print(json.dumps({"user": sys.argv[1], "name": sys.argv[2], "session": sys.argv[3]}))' "$(id -un)" "$name" "$repo/bin/rice-session" > "$greeter/greeter.json"
     "$repo/bin/rice-theme" >/dev/null 2>&1 || true
+    # Wipes the text screen and keeps every message off it, so there's no wall of text between sessions
+    printf '%s\n' '#!/bin/sh' "printf '\\033c\\033[?25l'" 'export XDG_CACHE_HOME=/tmp/rice-greeter XDG_STATE_HOME=/tmp/rice-greeter' \
+        'exec cage -s -d -- qs -p /var/lib/rice-greeter > /dev/null 2>&1' > "$greeter/start"
+    chmod 755 "$greeter/start"
+    # Kernel messages stay off the screen too
+    echo "kernel.printk = 3 3 3 3" | sudo tee /etc/sysctl.d/20-quiet-console.conf >/dev/null
+    sudo sysctl -q -p /etc/sysctl.d/20-quiet-console.conf || true
     sudo tee /etc/greetd/config.toml >/dev/null <<EOF
 # Written by the rice installer
 [terminal]
 vt = 1
 
 [default_session]
-command = "env XDG_CACHE_HOME=/tmp/rice-greeter XDG_STATE_HOME=/tmp/rice-greeter cage -s -d -- qs -p $greeter"
+command = "$greeter/start"
 user = "greeter"
 EOF
     [[ $dm == *.service && $dm != greetd.service ]] && sudo systemctl disable "$dm"

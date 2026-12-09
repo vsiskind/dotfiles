@@ -123,9 +123,17 @@ bind("SUPER + " .. c.keys.lock, shell("lock"))
 bind("SUPER + SHIFT + " .. c.keys.pick, shell("pick"))
 
 -- Windows (the same as Omarchy where possible)
-local term = "foot -c " .. state .. "/foot.ini"
+local term = "alacritty"
 bind("SUPER + RETURN", hl.dsp.exec_cmd(term))
-bind("SUPER + W", hl.dsp.window.close())
+-- One window per press: a repeat or a second press right after would close the next one too
+local closing = false
+local function close_one()
+    if closing then return end
+    closing = true
+    hl.dispatch(hl.dsp.window.close())
+    hl.timer(function() closing = false end, { timeout = 400, type = "oneshot" })
+end
+bind("SUPER + W", close_one)
 bind("SUPER + T", hl.dsp.window.float({ action = "toggle" }))
 bind("SUPER + F", hl.dsp.window.fullscreen({ mode = "fullscreen" }))
 bind("SUPER + J", hl.dsp.layout("togglesplit"))
@@ -170,7 +178,7 @@ elseif c.power_key == "Sleep" then hl.bind("XF86PowerOff", hl.dsp.exec_cmd("syst
 
 -- Your own shortcuts, from the Settings app
 local window_actions = {
-    ["win:close"] = hl.dsp.window.close(), ["win:fullscreen"] = hl.dsp.window.fullscreen({ mode = "fullscreen" }), ["win:float"] = hl.dsp.window.float({ action = "toggle" }),
+    ["win:close"] = close_one, ["win:fullscreen"] = hl.dsp.window.fullscreen({ mode = "fullscreen" }), ["win:float"] = hl.dsp.window.float({ action = "toggle" }),
     ["win:next"] = hl.dsp.window.cycle_next(), ["win:wsnext"] = hl.dsp.focus({ workspace = "e+1" }), ["win:wsprev"] = hl.dsp.focus({ workspace = "e-1" }),
     -- Ctrl+Tab and Ctrl+Shift+Tab, sent to the app in front: tabs in a browser
     ["win:tabnext"] = hl.dsp.send_shortcut({ mods = "CTRL", key = "Tab" }), ["win:tabprev"] = hl.dsp.send_shortcut({ mods = "CTRL SHIFT", key = "Tab" }),
@@ -203,7 +211,7 @@ for _, g in ipairs(c.gestures) do
         -- Saved for both directions, but Hyprland wants it once
         if direction == "left" then hl.gesture({ fingers = tonumber(fingers), direction = "horizontal", action = "workspace" }) end
     elseif directions[direction] then
-        hl.gesture({ fingers = tonumber(fingers), direction = direction, action = function() if not locked() then hl.dispatch(action) end end })
+        hl.gesture({ fingers = tonumber(fingers), direction = direction, action = function() if locked() then return elseif type(action) == "function" then action() else hl.dispatch(action) end end })
     end
 end
 

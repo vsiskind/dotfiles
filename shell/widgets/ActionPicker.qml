@@ -48,7 +48,7 @@ Column {
     Row {
         visible: root.kind === "Command"
         spacing: 8
-        Field { id: cmd; width: root.width - ok.width - 8; placeholder: "Command to run, such as: foot htop"; onAccepted: ok.clicked() }
+        Field { id: cmd; width: root.width - ok.width - 8; placeholder: "Command to run, such as: alacritty -e htop"; onAccepted: ok.clicked() }
         Btn { id: ok; text: "Save"; onClicked: if (cmd.text.trim()) { root.picked("run", cmd.text.trim()); cmd.text = ""; } }
     }
 }

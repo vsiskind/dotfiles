@@ -9,5 +9,8 @@ export XCURSOR_SIZE=24
 export DCONF_PROFILE="$repo/theme/dconf-profile"
 mkdir -p "${XDG_STATE_HOME:-$HOME/.local/state}/rice"
 config="$repo/hypr/hyprland.lua"
+# Its messages go to a file, never onto the screen
+log="${XDG_STATE_HOME:-$HOME/.local/state}/rice/hyprland.log"
+exec > "$log" 2>&1 < /dev/null
 if command -v start-hyprland >/dev/null; then exec start-hyprland -- --config "$config"; fi
 exec Hyprland --config "$config"

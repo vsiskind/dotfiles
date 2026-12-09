@@ -17,7 +17,7 @@ Singleton {
         stdout: StdioCollector { onStreamFinished: root.helper = text.trim().split("/").pop() }
     }
     // What this desktop is built from: removing these would break it
-    readonly property var needed: ["quickshell", "hyprland", "matugen", "foot", "grim", "wf-recorder", "wl-clipboard", "cliphist", "python-pillow", "fd", "libqalculate", "brightnessctl", "playerctl", "upower", "hyprsunset", "hyprpolkitagent", "bluez", "bluez-utils", "pacman-contrib", "xdg-desktop-portal-hyprland", "nautilus", "satty", "pacman", "sudo", "linux", "systemd", "mesa"]
+    readonly property var needed: ["quickshell", "hyprland", "matugen", "alacritty", "grim", "wf-recorder", "wl-clipboard", "cliphist", "python-pillow", "fd", "libqalculate", "brightnessctl", "playerctl", "upower", "hyprsunset", "hyprpolkitagent", "bluez", "bluez-utils", "pacman-contrib", "xdg-desktop-portal-hyprland", "nautilus", "satty", "pacman", "sudo", "linux", "systemd", "mesa"]
     readonly property bool busy: term.running
 
     // ---- Updates
@@ -99,7 +99,7 @@ Singleton {
     function run(cmd: string, what: string): void {
         if (term.running) return;
         doing = what;
-        term.exec(["foot", "-c", Config.state + "/foot.ini", "-T", what, "sh", "-c", cmd + '; echo; printf "Done. Press Enter to close."; read _']);
+        term.exec(["alacritty", "--title", what, "-e", "sh", "-c", cmd + '; echo; printf "Done. Press Enter to close."; read _']);
     }
     Process {
         id: term
