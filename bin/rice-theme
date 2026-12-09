@@ -1,0 +1,283 @@
+#!/usr/bin/env python3
+"""Recolor the desktop from the wallpaper: shell colors, app icons, terminal, GTK apps, ZapFast and Spotifast.
+
+Runs once when the wallpaper or a color setting changes, then exits.
+"""
+import hashlib, json, os, pathlib, re, shutil, subprocess, sys, tempfile
+
+HOME = pathlib.Path.home()
+REPO = pathlib.Path(__file__).resolve().parent.parent
+CONFIG = pathlib.Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config")
+DATA = pathlib.Path(os.environ.get("XDG_DATA_HOME") or HOME / ".local/share")
+CACHE = pathlib.Path(os.environ.get("XDG_CACHE_HOME") or HOME / ".cache") / "rice"
+STATE = pathlib.Path(os.environ.get("XDG_STATE_HOME") or HOME / ".local/state") / "rice"
+ICONS = DATA / "rice/MacOS-Like"
+
+
+def warn(*a):
+    print(*a, file=sys.stderr)
+
+
+def write(path, text):
+    """Replace a file in one step, so nothing ever reads half of it."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if path.exists() and path.read_text(errors="replace") == text:
+        return
+    fd, tmp = tempfile.mkstemp(dir=path.parent)
+    with os.fdopen(fd, "w") as f:
+        f.write(text)
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, path)
+
+
+def settings():
+    try:
+        s = json.loads((CONFIG / "rice/settings.json").read_text())
+        return s if isinstance(s, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+# ---- Colors
+
+ROLES = {"a": "primary", "o": "on_primary", "p": "surface", "c": "surface_container", "c2": "surface_container_highest", "t": "on_surface", "m": "on_surface_variant"}
+
+
+def palette(s):
+    mode = "light" if s.get("mode") == "Light" else "dark"
+    kind = {"Muted": "scheme-neutral", "Vivid": "scheme-vibrant"}.get(s.get("palette"), "scheme-tonal-spot")
+    wall = pathlib.Path(s.get("wallpaper") or "")
+    if not wall.is_file():
+        wall = REPO / "wallpapers/twilight-lake.jpg"
+    accent = str(s.get("accent", ""))
+    if s.get("accentFrom") == "My choice" and re.fullmatch(r"#[0-9a-fA-F]{6}", accent):
+        src = ["color", "hex", accent]
+    else:
+        src = ["image", str(wall), "--source-color-index", "0"]
+    out = subprocess.run(["matugen", *src, "-m", mode, "-t", kind, "--json", "hex", "--dry-run", "-q"], capture_output=True, text=True, timeout=60)
+    if out.returncode:
+        raise RuntimeError(out.stderr.strip() or "matugen failed")
+    data = json.loads(out.stdout[out.stdout.index("{"):])["colors"]
+
+    def pick(role):
+        v = data[role][mode]
+        return v["color"] if isinstance(v, dict) else v
+    c = {k: pick(r) for k, r in ROLES.items()}
+    c["m"] = mix(c["m"], c["p"], .2)  # a little quieter than the standard
+    return mode, c
+
+
+def rgb(h):
+    return [int(h[i:i + 2], 16) for i in (1, 3, 5)]
+
+
+def mix(x, y, n):
+    return "#%02x%02x%02x" % tuple(round(a + (b - a) * n) for a, b in zip(rgb(x), rgb(y)))
+
+
+# ---- Programs
+
+def terminal(c, mode, s):
+    def h(v):
+        return v.lstrip("#")
+    base = {"dark": ["e87f7a", "8fc98b", "e3c078", "86aef0", "c79be0", "7cc7c9"], "light": ["b3261e", "2f7d32", "8a6100", "2456b8", "7a3fa0", "0f7478"]}[mode]
+    tint = [h(mix("#" + b, c["a"], .25)) for b in base]
+    dim = [h(c["c2"]), *tint, h(c["m"])]
+    bright = [h(mix(c["c2"], c["m"], .5)), *[h(mix("#" + t, c["t"], .25)) for t in tint], h(c["t"])]
+    sec = "colors-light" if mode == "light" else "colors-dark"
+    op = max(50, min(100, int(s.get("termOpacity", 90) or 90))) / 100
+    lines = ["font=JetBrains Mono:size=11", "pad=22x18", "", "[scrollback]", "lines=4000", "", "[cursor]", "style=block", "blink=no", "", "[mouse]", "hide-when-typing=yes", "", "[main]", f"initial-color-theme={'light' if mode == 'light' else 'dark'}", "", f"[{sec}]",
+             f"alpha={op:.2f}", f"background={h(c['p'])}", f"foreground={h(c['t'])}", f"cursor={h(c['p'])} {h(c['a'])}", f"selection-background={h(c['a'])}", f"selection-foreground={h(c['o'])}"]
+    lines += [f"regular{i}={v}" for i, v in enumerate(dim)] + [f"bright{i}={v}" for i, v in enumerate(bright)]
+    write(STATE / "foot.ini", "\n".join(lines) + "\n")
+
+
+MARK = "/* Written by rice-theme. Run uninstall.sh to remove. */"
+
+
+def gtk(c, mode):
+    v = {"accent_color": c["a"], "accent_bg_color": c["a"], "accent_fg_color": c["o"], "window_bg_color": c["p"], "window_fg_color": c["t"], "view_bg_color": c["p"], "view_fg_color": c["t"], "headerbar_bg_color": c["p"], "headerbar_fg_color": c["t"],
+         "sidebar_bg_color": c["c"], "sidebar_fg_color": c["t"], "secondary_sidebar_bg_color": c["c"], "card_bg_color": c["c"], "card_fg_color": c["t"], "popover_bg_color": c["c"], "popover_fg_color": c["t"], "dialog_bg_color": c["c"], "dialog_fg_color": c["t"]}
+    css = MARK + "\n" + "".join(f"@define-color {k} {x};\n" for k, x in v.items())
+    four = css + ":root {\n" + "".join(f"  --{k.replace('_', '-')}: {x};\n" for k, x in v.items()) + "}\n"
+    for ver, text in (("gtk-3.0", css), ("gtk-4.0", four)):
+        p = CONFIG / ver / "gtk.css"
+        if p.exists() and MARK not in p.read_text(errors="replace"):
+            shutil.copy2(p, p.with_name("gtk.css.before-rice"))
+            if p.is_symlink():
+                p.unlink()
+        write(p, text)
+
+
+def chat_apps(c, mode):
+    """ZapFast and Spotifast read JSON themes. Choose "Wallpaper" once in each app's settings."""
+    colors = {"window": c["p"], "panel": c["p"], "surface": c["c"], "surface_hover": mix(c["c"], c["c2"], .5), "surface_active": c["c2"], "outline": c["c2"], "text": c["t"], "secondary": c["m"], "dim": mix(c["m"], c["p"], .25), "accent": c["a"], "accent_hover": mix(c["a"], c["t"], .2), "on_accent": c["o"]}
+    text = json.dumps({"base": mode, "colors": colors}, indent=2) + "\n"
+    for app in ("zapfast", "spotifast"):
+        if (CONFIG / app).is_dir():
+            write(CONFIG / app / "themes/Wallpaper.json", text)
+
+
+def desktop(mode, s):
+    font = "JetBrains Mono" if s.get("font") == "Mono" else "Inter"
+    size = {"90%": .9, "110%": 1.1, "125%": 1.25}.get(s.get("scale"), 1.0)
+    opts = [("color-scheme", "prefer-light" if mode == "light" else "prefer-dark"), ("gtk-theme", "adw-gtk3" if mode == "light" else "adw-gtk3-dark"), ("font-name", f"{font} 11"), ("document-font-name", f"{font} 11"), ("monospace-font-name", "JetBrains Mono 11"), ("text-scaling-factor", str(size))]
+    if (DATA / "icons/MacTahoe").exists():
+        opts.append(("icon-theme", "MacTahoe"))
+    if not shutil.which("gsettings"):
+        return
+    for k, v in opts:
+        subprocess.run(["gsettings", "set", "org.gnome.desktop.interface", k, v], stderr=subprocess.DEVNULL)
+
+
+# ---- App icons
+
+SIZE = 192
+
+
+def icon_names():
+    names = {"preferences-system", "preferences-system-notifications", "application-x-executable"}
+    dirs = [DATA / "applications", pathlib.Path("/usr/share/applications"), pathlib.Path("/usr/local/share/applications"), pathlib.Path("/var/lib/flatpak/exports/share/applications"), DATA / "flatpak/exports/share/applications"]
+    for d in dirs:
+        for f in sorted(d.glob("*.desktop")) if d.is_dir() else []:
+            try:
+                t = f.read_text(errors="replace")
+            except OSError:
+                continue
+            if re.search(r"^NoDisplay=true", t, re.M):
+                continue
+            m = re.search(r"^Icon=(.+)$", t, re.M)
+            if m:
+                names.add(m[1].strip())
+    return sorted(names)
+
+
+# Names our theme knows under another name
+ALIAS = {"zapfast": "whatsapp", "spotifast": "spotify-client", "helium-browser": "helium", "foot": "terminal", "org.codeberg.dnkl.foot": "terminal", "code": "visual-studio-code", "com.visualstudio.code": "visual-studio-code", "vscode": "visual-studio-code", "org.gnome.Nautilus": "file-manager", "org.gnome.Papers": "accessories-document-viewer", "org.gnome.TextEditor": "accessories-text-editor", "org.gnome.Calculator": "calc"}
+
+
+def find_icon(name):
+    """Path and whether it is a ready-made Mac-style tile."""
+    if name.startswith("/"):
+        p = pathlib.Path(name)
+        return (p, False) if p.is_file() else (None, False)
+    for n in (name, ALIAS.get(name), name.lower(), name.split(".")[-1].lower()):
+        for sub in ("prebuilt/Dark/apps/scalable", "vendor/MacTahoe/apps/scalable"):
+            p = ICONS / sub / f"{n}.svg"
+            if n and p.is_file():
+                return p.resolve(), True
+    for base in (DATA / "icons/hicolor", pathlib.Path("/usr/share/icons/hicolor"), pathlib.Path("/usr/share/icons/Adwaita")):
+        for sub in ("scalable", "512x512", "256x256", "192x192", "128x128", "96x96", "64x64", "48x48"):
+            for ext in ("svg", "png"):
+                p = base / sub / "apps" / f"{name}.{ext}"
+                if p.is_file():
+                    return p, False
+    p = pathlib.Path("/usr/share/pixmaps") / f"{name}.png"
+    return (p, False) if p.is_file() else (None, False)
+
+
+def raw_icon(name):
+    """The untinted tile, cached until its source changes."""
+    from PIL import Image, ImageDraw
+    src, tile = find_icon(name)
+    if not src:
+        return None
+    key = hashlib.sha1(f"{src}|{src.stat().st_mtime_ns}|3".encode()).hexdigest()[:16]
+    cached = CACHE / "icons" / f"{key}.png"
+    if cached.exists():
+        return Image.open(cached).convert("RGBA")
+    if src.suffix == ".svg":
+        big = round(SIZE * 64 / 53) if tile else SIZE
+        r = subprocess.run(["rsvg-convert", "-w", str(big), "-h", str(big), "--keep-aspect-ratio", str(src)], capture_output=True)
+        if r.returncode:
+            return None
+        import io
+        im = Image.open(io.BytesIO(r.stdout)).convert("RGBA")
+    else:
+        im = Image.open(src).convert("RGBA")
+    mask = Image.new("L", (SIZE * 4, SIZE * 4), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, SIZE * 4 - 1, SIZE * 4 - 1), SIZE * 4 * .235, fill=255)
+    mask = mask.resize((SIZE, SIZE), Image.LANCZOS)
+    if tile:  # trim the artwork's own rim and shadow, so every tile has the same edge
+        off = (im.width - SIZE) // 2
+        im = im.crop((off, off, off + SIZE, off + SIZE))
+        out = Image.new("RGBA", (SIZE, SIZE), (30, 31, 36, 255))
+        out.alpha_composite(im)
+    else:  # put a loose icon on a tile of its own
+        out = Image.new("RGBA", (SIZE, SIZE), (46, 48, 54, 255))
+        inner = round(SIZE * .7)
+        im.thumbnail((inner, inner), Image.LANCZOS)
+        out.alpha_composite(im, ((SIZE - im.width) // 2, (SIZE - im.height) // 2))
+    out.putalpha(mask)
+    cached.parent.mkdir(parents=True, exist_ok=True)
+    out.save(cached)
+    return out
+
+
+def luts(c, mode):
+    """Brightness to color: a smooth curve from dark, through the accent, to near white."""
+    hi, lo = ([x / 255 for x in rgb(v)] for v in ((c["a"], c["o"]) if mode == "dark" else (mix(c["a"], "#ffffff", .4), mix(c["a"], "#000000", .15))))
+    D, M, W = [v * .72 for v in lo], [l + (h - l) * .9 for h, l in zip(hi, lo)], [v + (1 - v) * .5 for v in hi]
+    tables = [[], [], []]
+    for i in range(256):
+        t = i / 255
+        e = t * t * (3 - 2 * t) * .35 + t * .65
+        for ch in range(3):
+            tables[ch].append(max(0, min(255, round(255 * (D[ch] * (1 - e) ** 2 + 2 * M[ch] * e * (1 - e) + W[ch] * e * e)))))
+    return tables
+
+
+def icons(c, mode, s):
+    try:
+        from PIL import Image
+    except ImportError:
+        warn("python-pillow is missing, so app icons keep their own look")
+        return
+    themed = s.get("icons") != "Colorful"
+    tables = luts(c, mode) if themed else None
+    tag = hashlib.sha1(json.dumps([tables, themed]).encode()).hexdigest()[:8]
+    out = STATE / "icons"
+    out.mkdir(parents=True, exist_ok=True)
+    index = {}
+    for name in icon_names():
+        try:
+            f = f"{hashlib.sha1(name.encode()).hexdigest()[:12]}-{tag}.png"
+            src, _ = find_icon(name)
+            if not src:
+                continue
+            if not (out / f).exists() or (out / f).stat().st_mtime < src.stat().st_mtime:
+                im = raw_icon(name)
+                if im is None:
+                    continue
+                if themed:
+                    g = im.convert("L")
+                    im = Image.merge("RGBA", [*(g.point(t) for t in tables), im.getchannel("A")])
+                im.save(out / f)
+            index[name] = f
+        except Exception as e:  # one odd icon must not stop the rest
+            warn(f"icon {name}: {e}")
+    write(out / "index.json", json.dumps(index))
+    keep = set(index.values())
+    for f in out.glob("*.png"):
+        if f.name not in keep:
+            f.unlink()
+
+
+def main():
+    s = settings()
+    try:
+        mode, c = palette(s)
+    except Exception as e:
+        warn("could not read colors from the wallpaper:", e)
+        return 1
+    write(STATE / "colors.json", json.dumps(c, indent=2) + "\n")
+    for step in (lambda: terminal(c, mode, s), lambda: gtk(c, mode), lambda: chat_apps(c, mode), lambda: desktop(mode, s), lambda: icons(c, mode, s)):
+        try:
+            step()
+        except Exception as e:
+            warn(e)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

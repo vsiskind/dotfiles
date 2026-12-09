@@ -1,0 +1,13 @@
+#!/bin/bash
+# Start the desktop. Used by the login screen, and works from a text console too.
+repo=$(dirname "$(dirname "$(readlink -f "$0")")")
+export PATH="$repo/bin:$PATH" RICE_REPO="$repo"
+export XDG_CURRENT_DESKTOP=Hyprland XDG_SESSION_DESKTOP=Hyprland XDG_SESSION_TYPE=wayland
+export QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=rhi ELECTRON_OZONE_PLATFORM_HINT=auto NIXOS_OZONE_WL=1
+export XCURSOR_SIZE=24
+# Keep our theme choices apart from another desktop's, such as Omarchy's
+export DCONF_PROFILE="$repo/theme/dconf-profile"
+mkdir -p "${XDG_STATE_HOME:-$HOME/.local/state}/rice"
+config="$repo/hypr/hyprland.lua"
+if command -v start-hyprland >/dev/null; then exec start-hyprland -- --config "$config"; fi
+exec Hyprland --config "$config"

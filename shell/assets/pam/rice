@@ -1,0 +1,4 @@
+#%PAM-1.0
+# Plain password check for the lock screen. No lockout counter, so a few typos never lock you out for minutes.
+auth    required pam_unix.so
+account required pam_unix.so

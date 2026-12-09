@@ -1,0 +1,187 @@
+-- Window manager setup. Most of this is controlled from the Settings app,
+-- which writes ~/.local/state/rice/hypr.lua. You should not need to edit this file.
+
+local home = os.getenv("HOME")
+local repo = os.getenv("RICE_REPO") or (home .. "/dotfiles")
+local state = (os.getenv("XDG_STATE_HOME") or (home .. "/.local/state")) .. "/rice"
+
+local c = {
+    gap = 8, radius = 14, border = 2, dim = false, layout = "Split evenly", motion = "Lively", speed = 100, ws_motion = "Slide", hold = 260,
+    layouts = "us,latam", repeat_rate = 30, tap = true, natural = true, pointer = 50, swipe_ws = true, swipe_panels = true, power_key = "Show menu",
+    accent = "rgba(b0c8f7ff)", outline = "rgba(2a2e38ff)",
+    keys = { side = "A", clip = "V", music = "M", shot = "S", power = "P", lang = "K", settings = "I", pick = "W", lock = "L" },
+}
+local ok, saved = pcall(dofile, state .. "/hypr.lua")
+if ok and type(saved) == "table" then
+    for k, v in pairs(saved) do
+        if type(v) == type(c[k]) then
+            if k == "keys" then for a, l in pairs(v) do if c.keys[a] and type(l) == "string" and l:match("^%u$") then c.keys[a] = l end end else c[k] = v end
+        end
+    end
+end
+
+---- Screen and look
+
+hl.monitor({ output = "", mode = "preferred", position = "auto", scale = 1 })
+
+hl.config({
+    general = {
+        gaps_in = math.floor(c.gap / 2), gaps_out = c.gap, border_size = c.border,
+        col = { active_border = c.accent, inactive_border = "rgba(00000000)" },
+        layout = c.layout == "Stack on the right" and "master" or "dwindle",
+        resize_on_border = true,
+    },
+    decoration = {
+        rounding = c.radius, rounding_power = 2,
+        dim_inactive = c.dim, dim_strength = 0.25,
+        -- Blur and shadows are the two effects that cost the UHD 600 the most.
+        blur = { enabled = false },
+        shadow = { enabled = false },
+    },
+    dwindle = { preserve_split = true },
+    master = { new_status = "slave" },
+    misc = {
+        disable_hyprland_logo = true, disable_splash_rendering = true, force_default_wallpaper = 0,
+        allow_session_lock_restore = true, focus_on_activate = true, key_press_enables_dpms = true, mouse_move_enables_dpms = true,
+    },
+    ecosystem = { no_update_news = true, no_donation_nag = true },
+    input = {
+        kb_layout = c.layouts, repeat_rate = c.repeat_rate, repeat_delay = 350, follow_mouse = 1,
+        sensitivity = (c.pointer - 50) / 50,
+        touchpad = { natural_scroll = c.natural, tap_to_click = c.tap, clickfinger_behavior = true, disable_while_typing = true },
+    },
+})
+
+---- Motion
+
+hl.config({ animations = { enabled = c.motion ~= "Off" } })
+if c.motion ~= "Off" then
+    local k = 100 / math.max(25, c.speed)
+    hl.curve("ease", { type = "bezier", points = { { 0.2, 0.9 }, { 0.25, 1 } } })
+    hl.curve("bounce", { type = "spring", mass = 1, stiffness = 260, damping = 26 })
+    local lively = c.motion == "Lively"
+    local function anim(leaf, speed, style, springy)
+        local t = { leaf = leaf, enabled = true, speed = speed * k, style = style }
+        if springy and lively then t.spring = "bounce" else t.bezier = "ease" end
+        hl.animation(t)
+    end
+    anim("global", 3)
+    anim("windows", 3, nil, true)
+    anim("windowsIn", 3, "popin 92%", true)
+    anim("windowsOut", 1.8, "popin 92%")
+    anim("fade", 2)
+    anim("border", 3)
+    anim("workspaces", 3, c.ws_motion == "Fade" and "fade" or "slidefade 15%")
+    -- The shell animates its own windows
+    hl.animation({ leaf = "layers", enabled = false })
+    hl.animation({ leaf = "fadeLayers", enabled = false })
+end
+
+---- Keys
+
+-- Super on its own: tap for search, hold for the dock. Any other Super shortcut cancels both.
+local super = { used = true, dock = false, press = 0 }
+local function shell(name) return hl.dsp.global("rice:" .. name) end
+local function bind(keys, action, flags)
+    hl.bind(keys, function()
+        super.used = true
+        if super.dock then super.dock = false; hl.dispatch(shell("dockEnd")) end
+        if type(action) == "function" then action() else hl.dispatch(action) end
+    end, flags)
+end
+
+for _, key in ipairs({ "Super_L", "Super_R" }) do
+    hl.bind(key, function()
+        super.used, super.dock, super.press = false, false, super.press + 1
+        local mine = super.press
+        hl.timer(function()
+            if super.press == mine and not super.used then super.used, super.dock = true, true; hl.dispatch(shell("dock")) end
+        end, { timeout = c.hold, type = "oneshot" })
+    end, { ignore_mods = true, non_consuming = true })
+    hl.bind("SUPER + " .. key, function()
+        super.press = super.press + 1
+        if super.dock then hl.dispatch(shell("dockEnd")) elseif not super.used then hl.dispatch(shell("search")) end
+        super.used, super.dock = true, false
+    end, { release = true, ignore_mods = true, non_consuming = true, transparent = true })
+end
+
+-- The shell
+bind("SUPER + SPACE", shell("search"))
+bind("SUPER + " .. c.keys.side, shell("side"))
+bind("SUPER + " .. c.keys.clip, shell("clip"))
+bind("SUPER + " .. c.keys.music, shell("music"))
+bind("SUPER + " .. c.keys.shot, shell("shot"))
+bind("SUPER + " .. c.keys.power, shell("power"))
+bind("SUPER + " .. c.keys.lang, shell("lang"))
+bind("SUPER + " .. c.keys.settings, shell("settings"))
+bind("SUPER + " .. c.keys.lock, shell("lock"))
+bind("SUPER + SHIFT + " .. c.keys.pick, shell("pick"))
+bind("Print", shell("shot"))
+
+-- Windows (the same as Omarchy where possible)
+local term = "foot -c " .. state .. "/foot.ini"
+bind("SUPER + RETURN", hl.dsp.exec_cmd(term))
+bind("SUPER + Q", hl.dsp.window.close())
+bind("SUPER + W", hl.dsp.window.close())
+bind("SUPER + T", hl.dsp.window.float({ action = "toggle" }))
+bind("SUPER + F", hl.dsp.window.fullscreen({ mode = "fullscreen" }))
+bind("SUPER + J", hl.dsp.layout("togglesplit"))
+bind("SUPER + SHIFT + B", hl.dsp.exec_cmd("xdg-open https://duckduckgo.com"))
+bind("SUPER + SHIFT + F", hl.dsp.exec_cmd("nautilus --new-window"))
+for _, d in ipairs({ "left", "right", "up", "down" }) do
+    bind("SUPER + " .. d, hl.dsp.focus({ direction = d }))
+    bind("SUPER + SHIFT + " .. d, hl.dsp.window.swap({ direction = d }))
+end
+for i = 1, 10 do
+    bind("SUPER + " .. (i % 10), hl.dsp.focus({ workspace = i }))
+    bind("SUPER + SHIFT + " .. (i % 10), hl.dsp.window.move({ workspace = i }))
+end
+bind("SUPER + TAB", hl.dsp.focus({ workspace = "e+1" }))
+bind("SUPER + SHIFT + TAB", hl.dsp.focus({ workspace = "e-1" }))
+bind("SUPER + minus", hl.dsp.window.resize({ x = -80, y = 0, relative = true }), { repeating = true })
+bind("SUPER + equal", hl.dsp.window.resize({ x = 80, y = 0, relative = true }), { repeating = true })
+bind("ALT + TAB", hl.dsp.window.cycle_next())
+for _, b in ipairs({ "mouse:272", "mouse:273" }) do
+    hl.bind("SUPER + " .. b, function() super.used = true end, { non_consuming = true })
+end
+hl.bind("SUPER + mouse:272", hl.dsp.window.drag(), { mouse = true })
+hl.bind("SUPER + mouse:273", hl.dsp.window.resize(), { mouse = true })
+
+-- Emergency exit, in case the shell is not running
+bind("CTRL + ALT + BackSpace", hl.dsp.exit())
+
+-- Laptop keys
+local held, always = { locked = true, repeating = true }, { locked = true }
+hl.bind("XF86AudioRaiseVolume", shell("volumeUp"), held)
+hl.bind("XF86AudioLowerVolume", shell("volumeDown"), held)
+hl.bind("XF86AudioMute", shell("mute"), always)
+hl.bind("XF86AudioMicMute", shell("micMute"), always)
+hl.bind("XF86MonBrightnessUp", shell("brightnessUp"), held)
+hl.bind("XF86MonBrightnessDown", shell("brightnessDown"), held)
+hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("playerctl play-pause"), always)
+hl.bind("XF86AudioNext", hl.dsp.exec_cmd("playerctl next"), always)
+hl.bind("XF86AudioPrev", hl.dsp.exec_cmd("playerctl previous"), always)
+hl.bind("switch:on:Lid Switch", shell("lock"), always)
+if c.power_key == "Show menu" then hl.bind("XF86PowerOff", shell("power"))
+elseif c.power_key == "Sleep" then hl.bind("XF86PowerOff", hl.dsp.exec_cmd("systemctl suspend"), always) end
+
+-- Trackpad
+if c.swipe_ws then hl.gesture({ fingers = 3, direction = "horizontal", action = "workspace" }) end
+if c.swipe_panels then hl.gesture({ fingers = 3, direction = "down", action = function() hl.dispatch(shell("side")) end }) end
+
+---- Windows that should float
+
+hl.window_rule({ name = "settings", match = { class = "org.quickshell", title = "Settings" }, float = true, size = "980 660", center = true })
+hl.window_rule({ name = "dialogs", match = { title = "^(Open|Save|Choose|Select).*(File|Folder|As).*$" }, float = true, center = true })
+hl.window_rule({ name = "satty", match = { class = "com.gabm.satty" }, float = true, center = true })
+
+---- Start
+
+hl.on("hyprland.start", function()
+    hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE HYPRLAND_INSTANCE_SIGNATURE DCONF_PROFILE PATH")
+    hl.exec_cmd(repo .. "/bin/rice-shell")
+    hl.exec_cmd(repo .. "/bin/rice-sleep")
+    hl.exec_cmd("wl-paste --type text --watch cliphist store")
+    hl.exec_cmd("wl-paste --type image --watch cliphist store")
+    hl.exec_cmd("for a in /usr/lib/hyprpolkitagent/hyprpolkitagent /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1; do [ -x $a ] && exec $a; done")
+end)

@@ -1,0 +1,89 @@
+#!/bin/bash
+# Install the desktop next to whatever you already use. Nothing existing is removed:
+# it adds packages, one link, and one entry on the login screen. Undo with ./uninstall.sh
+set -euo pipefail
+repo=$(dirname "$(readlink -f "$0")")
+config=${XDG_CONFIG_HOME:-$HOME/.config} data=${XDG_DATA_HOME:-$HOME/.local/share} state=${XDG_STATE_HOME:-$HOME/.local/state}
+icons_commit=a5f16dac25accc3b491b041c4d8bd1dd72141a56
+
+say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
+stop() { printf '\n\033[31m%s\033[0m\n' "$*" >&2; exit 1; }
+ask() { local a; read -rp "$1 [y/N] " a; [[ $a == [yY]* ]]; }
+
+[ "$(id -u)" != 0 ] || stop "Run this as yourself, not as root. It asks for your password when it needs it."
+command -v pacman >/dev/null || stop "This needs Arch Linux (or Omarchy, which is based on it)."
+free=$(($(stat -f -c '%a*%S' "$HOME") / 1048576))
+[ "$free" -gt 3000 ] || stop "Only $free MB of disk space is free. Please free up at least 3 GB first."
+link=$config/quickshell/rice
+if [ -e "$link" ] && [ ! -L "$link" ]; then stop "$link already exists and isn't ours. Move it away first."; fi
+
+packages=(quickshell hyprland matugen foot grim wf-recorder wl-clipboard cliphist librsvg python-pillow inter-font ttf-jetbrains-mono
+    libqalculate brightnessctl playerctl upower libnotify fd hyprsunset hyprpolkitagent xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
+    qt6-svg qt6-imageformats qt6-wayland adw-gtk-theme nautilus papers loupe gnome-text-editor gnome-calculator mpv satty)
+pacman -Qq tlp >/dev/null 2>&1 || packages+=(power-profiles-daemon)
+mapfile -t missing < <(pacman -T "${packages[@]}" || true)
+
+say "1 of 5  Programs"
+if [ "${#missing[@]}" -gt 0 ]; then
+    echo "To install: ${missing[*]}"
+    sudo pacman -S --needed "${missing[@]}" || stop "Installing failed. Update your system first (on Omarchy: omarchy update), then run this again."
+else echo "Everything is already here."; fi
+
+version=$(Hyprland --version 2>/dev/null || true)
+[[ $version =~ ([0-9]+\.[0-9]+) ]] && version=${BASH_REMATCH[1]} || version=0.0
+[ "${version%%.*}" -gt 0 ] || [ "${version##*.}" -ge 55 ] || stop "Hyprland $version is too old; this needs 0.55 or newer. Update your system, then run this again."
+verdict=$(Hyprland --verify-config --config "$repo/hypr/hyprland.lua" 2>&1 || true)
+[[ $verdict == *"config ok"* ]] || stop "Your Hyprland ($version) doesn't accept the config. Nothing was changed besides the programs."
+
+say "2 of 5  Your apps (optional)"
+helper=$(command -v yay || command -v paru || true)
+if [ -n "$helper" ]; then
+    for app in helium-browser-bin spotifast-bin zapfast-bin visual-studio-code-bin; do
+        pacman -Qq "$app" >/dev/null 2>&1 && continue
+        note=""; [ "$app" = zapfast-bin ] && note=" (unofficial: WhatsApp could restrict your account)"
+        if ask "Install $app?$note"; then "$helper" -S --needed "$app" || echo "Skipped $app."; fi
+    done
+else echo "No AUR helper (yay or paru) found, so Helium, Spotifast, ZapFast and VS Code are up to you."; fi
+
+say "3 of 5  App icons"
+theme=$data/rice/MacOS-Like
+if [ "$(git -C "$theme" rev-parse HEAD 2>/dev/null || true)" != "$icons_commit" ]; then
+    mkdir -p "$theme"
+    [ -d "$theme/.git" ] || git -C "$theme" init -q
+    git -C "$theme" remote add origin https://github.com/Scrimas/MacOS-Like.git 2>/dev/null || true
+    git -C "$theme" sparse-checkout set prebuilt/Dark vendor/MacTahoe/apps/scalable vendor/MacTahoe/places/scalable vendor/MacTahoe/mimes/scalable
+    if git -C "$theme" fetch -q --depth 1 --filter=blob:none origin "$icons_commit" && git -C "$theme" checkout -q FETCH_HEAD; then echo "Done."
+    else echo "Could not download the icons. Apps will keep their own; run this again later to retry."; fi
+else echo "Already here."; fi
+# The same theme for folders and files in other apps
+if [ -d "$theme/vendor/MacTahoe" ] && [ ! -e "$data/icons/MacTahoe" ]; then mkdir -p "$data/icons"; ln -s "$theme/vendor/MacTahoe" "$data/icons/MacTahoe"; fi
+
+say "4 of 5  The desktop"
+mkdir -p "$config/quickshell" "$config/rice" "$state/rice" "$HOME/Pictures/Wallpapers" "$HOME/Pictures/Screenshots" "$HOME/Videos" "$HOME/Documents"
+chmod +x "$repo"/bin/*
+ln -sfn "$repo/shell" "$link"
+DCONF_PROFILE="$repo/theme/dconf-profile" "$repo/bin/rice-theme" || echo "Colors will be set on first start."
+# Nautilus brings a file indexer that slows down small laptops
+systemctl --user mask localsearch-3.service localsearch-control-3.service >/dev/null 2>&1 || true
+
+say "5 of 5  The login screen"
+sudo tee /usr/share/wayland-sessions/rice.desktop >/dev/null <<EOF
+[Desktop Entry]
+Name=Rice
+Comment=The custom desktop
+Exec="$repo/bin/rice-session"
+Type=Application
+DesktopNames=Hyprland
+EOF
+
+say "Done!"
+cat <<EOF
+Log out, pick "Rice" on the login screen, and log in.
+If you go straight back into your old desktop, switch to a text console with
+Ctrl+Alt+F3 (on a Chromebook: Ctrl+Alt+Refresh), log in, and run:
+
+    $repo/bin/rice-session
+
+Tap Search (Super) to search. Hold it for the dock. Super+A opens the panels.
+To leave: Super+P, then Log out. If anything is stuck: Ctrl+Alt+Backspace.
+EOF

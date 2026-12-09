@@ -1,0 +1,12 @@
+#!/bin/bash
+# Lock the screen before the computer sleeps. Holds sleep back for a moment, locks, then lets go.
+while :; do
+    systemd-inhibit --what=sleep --mode=delay --who=Desktop --why="Lock the screen first" \
+        gdbus monitor --system --dest org.freedesktop.login1 --object-path /org/freedesktop/login1 2>/dev/null |
+        while read -r line; do
+            case $line in
+                *"PrepareForSleep (true"*) qs -c rice ipc call ui act lock; sleep 0.7; pkill -P $$ -f 'systemd-inhibit.*Lock the screen first'; break ;;
+            esac
+        done
+    sleep 2
+done

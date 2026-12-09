@@ -1,0 +1,25 @@
+#!/bin/bash
+# Record part of the screen:  rice-record FILE "X,Y WxH" FPS SOUND(0/1)
+# Uses the graphics chip to compress video when it can, because the N4020 is slow at it.
+set -u
+file=$1 area=$2 fps=${3:-30} sound=${4:-0}
+mkdir -p "$(dirname "$file")"
+args=(-y -f "$file" -g "$area" -r "$fps")
+if [ "$sound" = 1 ] && command -v pactl >/dev/null; then
+    sink=$(pactl get-default-sink 2>/dev/null) && [ -n "$sink" ] && args+=("--audio=$sink.monitor")
+fi
+trap 'kill -INT "$pid" 2>/dev/null' INT TERM
+run() {
+    wf-recorder "${args[@]}" "$@" &
+    pid=$!
+    wait "$pid"; code=$?
+    while kill -0 "$pid" 2>/dev/null; do wait "$pid"; code=$?; done
+    return "$code"
+}
+start=$SECONDS
+if [ -e /dev/dri/renderD128 ]; then
+    run -c h264_vaapi -d /dev/dri/renderD128 && exit 0
+    # Only retry if it failed straight away, not after a real recording
+    [ $((SECONDS - start)) -ge 2 ] && exit 0
+fi
+run -c libx264 -p preset=ultrafast -p crf=26
