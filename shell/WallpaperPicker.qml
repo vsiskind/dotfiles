@@ -19,8 +19,22 @@ PanelWindow {
     Flickable {
         id: flick
         anchors { fill: parent; leftMargin: 70; rightMargin: 70 }
-        contentWidth: row.width + 60
+        contentWidth: Math.max(width, row.x + Math.max(0, Desk.wallpapers.length - 1) * 162 + 440 + 40)
+        flickableDirection: Flickable.HorizontalFlick
         boundsBehavior: Flickable.StopAtBounds
+        Behavior on contentX { enabled: !flick.moving; NumberAnimation { duration: Theme.t3; easing.type: Easing.OutCubic } }
+        function clampX(x) { return Math.max(0, Math.min(contentWidth - width, x)); }
+        // Keep the chosen one in the middle; cards are 150 wide, the chosen one 440, with 12 between.
+        function center() { const i = Desk.wallpapers.indexOf(Desk.wallpaper); if (i >= 0) contentX = clampX(row.x + i * 162 + 220 - width / 2); }
+        Connections { target: Desk; function onWallpaperChanged() { flick.center(); } function onWallpapersChanged() { Qt.callLater(flick.center); } }
+        // A trackpad or wheel scrolls up and down; here that moves sideways.
+        WheelHandler {
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            onWheel: e => {
+                const px = e.pixelDelta.x || e.pixelDelta.y, ad = e.angleDelta.x || e.angleDelta.y;
+                flick.contentX = flick.clampX(flick.contentX - (px ? px * 1.5 : ad));
+            }
+        }
         focus: true
         Keys.onEscapePressed: Ui.pop = ""
         Keys.onReturnPressed: Ui.pop = ""
@@ -30,7 +44,7 @@ PanelWindow {
         MouseArea { width: Math.max(flick.width, flick.contentWidth); height: flick.height; onClicked: Ui.pop = "" }
         Row {
             id: row
-            x: Math.max(40, (flick.width - width) / 2); y: 25
+            x: Math.max(40, (flick.width - (Math.max(0, Desk.wallpapers.length - 1) * 162 + 440)) / 2); y: 25
             spacing: 12
             Repeater {
                 model: Desk.wallpapers
@@ -55,7 +69,7 @@ PanelWindow {
                         transform: Matrix4x4 { matrix: Qt.matrix4x4(1, .158, 0, -23, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1) }
                     }
                     Rectangle { anchors.fill: parent; radius: 18; color: "transparent"; border { width: card.on ? 3 : 0; color: Theme.a } }
-                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: Desk.setWallpaper(card.modelData) }
+                    MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { Desk.setWallpaper(card.modelData); Ui.pop = ""; } }
                 }
             }
         }
