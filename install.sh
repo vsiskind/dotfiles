@@ -205,10 +205,9 @@ if [ "$was" = rice ] || ask "Use this desktop's boot screen too? It replaces ${w
             sudo plymouth-set-default-theme -R rice || echo "Could not rebuild it; run: sudo plymouth-set-default-theme -R rice"
             [ -n "${grub:-}" ] && sudo grub-mkconfig -o /boot/grub/grub.cfg >/dev/null
         fi
-        # The boot screen stays up until the login screen takes over, with no text in between
-        if [ "${login:-}" = ours ]; then
-            sudo install -d /etc/systemd/system/greetd.service.d
-            printf '[Unit]\nConflicts=plymouth-quit.service\nAfter=plymouth-quit.service\n\n[Service]\nExecStartPre=-/usr/bin/plymouth quit --retain-splash\n' | sudo tee /etc/systemd/system/greetd.service.d/rice-boot.conf >/dev/null
+        # An earlier version stopped plymouth-quit for greetd, but greetd waits for plymouth-quit-wait, so boot hung forever
+        if [ -e /etc/systemd/system/greetd.service.d/rice-boot.conf ]; then
+            sudo rm -f /etc/systemd/system/greetd.service.d/rice-boot.conf
             sudo systemctl daemon-reload
         fi
     else echo "Could not draw the boot screen; it stays as it was."; fi
