@@ -113,7 +113,7 @@ sudo systemctl enable --now bluetooth.service || echo "Bluetooth could not be tu
 # A keyring for apps that save logins (ZapFast, the browser)
 systemctl --user enable gnome-keyring-daemon.socket >/dev/null 2>&1 || true
 
-say "6 of 6  The login screen"
+say "6 of 6  The login and boot screens"
 sudo tee /usr/share/wayland-sessions/rice.desktop >/dev/null <<EOF
 [Desktop Entry]
 Name=Rice
@@ -137,8 +137,18 @@ if [ -z "$dm" ] || [ "$dm" = greetd.service ] || ask "You log in through ${dm%.s
     python3 -c 'import json,sys; print(json.dumps({"user": sys.argv[1], "name": sys.argv[2], "session": sys.argv[3]}))' "$(id -un)" "$name" "$repo/bin/rice-session" > "$greeter/greeter.json"
     "$repo/bin/rice-theme" >/dev/null 2>&1 || true
     # Wipes the text screen and keeps every message off it, so there's no wall of text between sessions
-    printf '%s\n' '#!/bin/sh' "printf '\\033c\\033[?25l'" 'export XDG_CACHE_HOME=/tmp/rice-greeter XDG_STATE_HOME=/tmp/rice-greeter' \
-        'exec cage -s -d -- qs -p /var/lib/rice-greeter > /dev/null 2>&1' > "$greeter/start"
+    # Switching keyboard language on the login screen leaves the next one in $t/next: open it again with that one
+    cat > "$greeter/start" <<'EOF'
+#!/bin/sh
+printf '\033c\033[?25l'
+t=/tmp/rice-greeter
+export XDG_CACHE_HOME=$t XDG_STATE_HOME=$t
+mkdir -p "$t"; rm -f "$t/layout" "$t/next"
+while :; do
+    XKB_DEFAULT_LAYOUT=$(cat "$t/layout" 2>/dev/null || cut -d, -f1 /var/lib/rice-greeter/layouts 2>/dev/null || echo us) cage -s -d -- qs -p /var/lib/rice-greeter > /dev/null 2>&1
+    [ -s "$t/next" ] && mv -f "$t/next" "$t/layout" || break
+done
+EOF
     chmod 755 "$greeter/start"
     # Kernel messages stay off the screen too
     echo "kernel.printk = 3 3 3 3" | sudo tee /etc/sysctl.d/20-quiet-console.conf >/dev/null
@@ -161,6 +171,48 @@ EOF
     fi
     [ "$dm" = "automatic login" ] && echo "Your automatic login on the text console is still set up; remove /etc/systemd/system/getty@tty1.service.d to use this login screen."
     login=ours
+fi
+
+# The boot screen: the same colors, three dots while it starts, and the disk password in the login screen's pill.
+# Drawn now in today's colors; run this again to redraw it after changing them.
+was=$(plymouth-set-default-theme 2>/dev/null || true)
+if [ "$was" = rice ] || ask "Use this desktop's boot screen too? It replaces ${was:-the text} you see while the computer starts."; then
+    sudo pacman -S --needed --noconfirm plymouth
+    boot=$(mktemp -d)
+    if "$repo/bin/rice-theme" --boot "$boot"; then
+        sudo install -d /usr/share/plymouth/themes/rice
+        sudo install -m 644 "$boot"/* /usr/share/plymouth/themes/rice/
+        ready=yes
+        # plymouth goes into the startup image, after udev (or systemd) and before the disk password
+        if ! grep -qsw plymouth /etc/mkinitcpio.conf /etc/mkinitcpio.conf.d/*.conf; then
+            if grep -qs '^HOOKS' /etc/mkinitcpio.conf.d/*.conf || ! grep -qE '^HOOKS=.*\b(udev|systemd)\b' /etc/mkinitcpio.conf; then
+                echo "Add plymouth to HOOKS in your mkinitcpio config, then run: sudo plymouth-set-default-theme -R rice"; ready=""
+            else sudo sed -i -E '/^HOOKS=/ s/\b(udev|systemd)\b/& plymouth/' /etc/mkinitcpio.conf; fi
+        fi
+        # It only shows when the kernel is started with "splash"
+        if ! grep -qw splash /proc/cmdline; then
+            esp=$(sudo bootctl -p 2>/dev/null || true)
+            if [ -n "$esp" ] && sudo test -d "$esp/loader/entries"; then
+                sudo find "$esp/loader/entries" -name '*.conf' -exec sed -i -E '/^options/ { / splash( |$)/! s/$/ splash/; / quiet( |$)/! s/$/ quiet/ }' {} +
+            elif [ -f /etc/default/grub ]; then
+                sudo sed -i -E '/^GRUB_CMDLINE_LINUX_DEFAULT="/ { /splash/! s/"$/ splash"/; /quiet/! s/"$/ quiet"/ }' /etc/default/grub && grub=yes
+            elif [ -f /etc/kernel/cmdline ]; then
+                sudo sed -i -E '1 { /splash/! s/$/ splash/; /quiet/! s/$/ quiet/ }' /etc/kernel/cmdline
+            else echo "Add \"quiet splash\" to your kernel options to see the boot screen."; fi
+        fi
+        if [ -n "$ready" ]; then
+            echo "Rebuilding the startup image, this takes a minute..."
+            sudo plymouth-set-default-theme -R rice || echo "Could not rebuild it; run: sudo plymouth-set-default-theme -R rice"
+            [ -n "${grub:-}" ] && sudo grub-mkconfig -o /boot/grub/grub.cfg >/dev/null
+        fi
+        # The boot screen stays up until the login screen takes over, with no text in between
+        if [ "${login:-}" = ours ]; then
+            sudo install -d /etc/systemd/system/greetd.service.d
+            printf '[Unit]\nConflicts=plymouth-quit.service\nAfter=plymouth-quit.service\n\n[Service]\nExecStartPre=-/usr/bin/plymouth quit --retain-splash\n' | sudo tee /etc/systemd/system/greetd.service.d/rice-boot.conf >/dev/null
+            sudo systemctl daemon-reload
+        fi
+    else echo "Could not draw the boot screen; it stays as it was."; fi
+    rm -rf -- "$boot"
 fi
 
 say "Done!"

@@ -346,7 +346,7 @@ def icons(c, mode, s):
 
 
 def greeter(c, s):
-    """The login screen can't read your home folder, so it gets its own copy of the wallpaper and colors."""
+    """The login screen can't read your home folder, so it gets its own copy of the wallpaper, colors and keyboard languages."""
     g = pathlib.Path("/var/lib/rice-greeter")
     if not os.access(g, os.W_OK):
         return
@@ -362,6 +362,33 @@ def greeter(c, s):
     im.save(tmp, "JPEG", quality=88)
     tmp.replace(g / "wallpaper.jpg")
     write(g / "colors.json", json.dumps(c) + "\n")
+    layouts = [x for x in s.get("layouts") or [] if isinstance(x, str) and re.fullmatch(r"[a-z0-9_-]+", x)]
+    write(g / "layouts", ",".join(layouts or ["us", "latam"]) + "\n")
+
+
+def boot(c, out):
+    """The boot screen's pictures in today's colors, for install.sh to put in /usr/share/plymouth/themes/rice."""
+    from PIL import Image, ImageDraw, ImageFont
+    out.mkdir(parents=True, exist_ok=True)
+
+    def shape(name, w, h, color):  # drawn four times larger, then shrunk, for smooth edges
+        im = Image.new("RGBA", (w * 4, h * 4), (0, 0, 0, 0))
+        ImageDraw.Draw(im).rounded_rectangle((0, 0, w * 4 - 1, h * 4 - 1), min(w, h) * 2, fill=(*rgb(color), 255))
+        im.resize((w, h), Image.LANCZOS).save(out / name)
+    shape("dot.png", 10, 10, c["a"])
+    shape("pill.png", 248, 46, c["c"])
+    shape("bullet.png", 8, 8, c["t"])
+    try:
+        f = ImageFont.truetype(subprocess.run(["fc-match", "-f", "%{file}", "Inter"], capture_output=True, text=True).stdout, 14)
+    except OSError:
+        f = ImageFont.load_default(14)
+    w = round(f.getlength("Disk password")) + 4
+    im = Image.new("RGBA", (w, 22), (0, 0, 0, 0))
+    ImageDraw.Draw(im).text((w / 2, 11), "Disk password", font=f, fill=(*rgb(c["m"]), 255), anchor="mm")
+    im.save(out / "hint.png")
+    bg = ", ".join(f"{v / 255:.3f}" for v in rgb(c["p"]))
+    write(out / "rice.script", (REPO / "theme/plymouth/rice.script").read_text().replace("@BG@", bg))
+    shutil.copy(REPO / "theme/plymouth/rice.plymouth", out / "rice.plymouth")
 
 
 def main():
@@ -371,6 +398,9 @@ def main():
     except Exception as e:
         warn("could not read colors from the wallpaper:", e)
         return 1
+    if sys.argv[1:2] == ["--boot"] and len(sys.argv) > 2:
+        boot(c, pathlib.Path(sys.argv[2]))
+        return 0
     write(STATE / "colors.json", json.dumps(c, indent=2) + "\n")
     c = {k: v for k, v in c.items() if k != "choices"}
     for step in (lambda: terminal(c, mode, s), lambda: gtk(c, mode), lambda: chat_apps(c, mode), lambda: desktop(mode, s), lambda: icons(c, mode, s), lambda: greeter(c, s)):

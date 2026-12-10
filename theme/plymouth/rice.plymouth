@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Rice
+Description=The rice's colors, three dots while it starts
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/rice
+ScriptFile=/usr/share/plymouth/themes/rice/rice.script

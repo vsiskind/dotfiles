@@ -126,10 +126,19 @@ Singleton {
         const e = n.desktopEntry ? app(n.desktopEntry) : DesktopEntries.heuristicLookup(n.appName);
         return icon(e?.icon || (named && named[1]) || n.appIcon) || icon("preferences-system-notifications");
     }
+    // Go to the app's window wherever it is before the app hears the click, so it shows that one instead of
+    // opening another next to you. With no window yet, it opens on an empty workspace of its own.
     function openNote(n): void {
-        const a = n?.actions.find(x => x.identifier === "default");
-        if (a) a.invoke(); else Ui.toggleSide("right");
         Ui.showIsland("", 0);
+        if (!n) return;
+        const a = n.actions.find(x => x.identifier === "default");
+        const e = n.desktopEntry ? app(n.desktopEntry) : DesktopEntries.heuristicLookup(n.appName);
+        const w = windowOf(e);
+        if (w) dispatch('hl.dsp.focus({ window = "address:0x' + w.address.replace(/^0x/, "") + '" })');
+        else if (a || e) dispatch('hl.dsp.focus({ workspace = "empty" })');
+        if (a) a.invoke();
+        else if (e && !w) launch(e);
+        else if (!e) Ui.toggleSide("right");
     }
 
     // ---- Timer
@@ -195,6 +204,7 @@ Singleton {
         function onTermOpacityChanged() { themeSoon.restart(); }
         function onFontChanged() { themeSoon.restart(); }
         function onScaleChanged() { themeSoon.restart(); }
+        function onLayoutsChanged() { themeSoon.restart(); }  // the login screen gets them too
     }
 
     // ---- Settings that Hyprland itself needs: written as a Lua table, then reloaded

@@ -20,6 +20,18 @@ ShellRoot {
         path: root.dir + "/colors.json"; blockLoading: true; printErrors: false
         adapter: JsonAdapter { id: c; property string p: "#111318"; property string t: "#e2e2e9"; property string m: "#a9abb4"; property string a: "#b0c8f7" }
     }
+    // Keyboard languages: yours from Settings (rice-theme copies them here), and the one the start script gave cage
+    FileView { id: layoutsFile; path: root.dir + "/layouts"; blockLoading: true; printErrors: false }
+    FileView { id: nowFile; path: "/tmp/rice-greeter/layout"; blockLoading: true; printErrors: false }
+    FileView { id: nextFile; path: "/tmp/rice-greeter/next"; blockWrites: true; printErrors: false }
+    readonly property var layouts: (layoutsFile.text().trim() || "us").split(",")
+    readonly property string layout: nowFile.text().trim() || layouts[0]
+    // cage can't change language while running, so the start script opens the login screen again with the next one
+    function nextLayout(): void {
+        if (checking) return;
+        nextFile.setText(layouts[(layouts.indexOf(layout) + 1) % layouts.length]);
+        Qt.quit();
+    }
 
     function attempt(text: string): void {
         if (!text || checking) return;
@@ -83,12 +95,12 @@ ShellRoot {
                 Connections { target: root; function onMessageChanged() { if (root.message) shake.restart(); } }
             }
         }
-        // Restart and shut down, quietly in the corner
+        // Keyboard language, restart and shut down, quietly in the corner
         Row {
             anchors { right: parent.right; bottom: parent.bottom; margins: 24 }
             spacing: 8
             Repeater {
-                model: [["Restart", "reboot"], ["Shut down", "poweroff"]]
+                model: (root.layouts.length > 1 ? [[root.layout.toUpperCase(), ""]] : []).concat([["Restart", "reboot"], ["Shut down", "poweroff"]])
                 Rectangle {
                     required property var modelData
                     width: label.width + 28; height: 34; radius: 17
@@ -96,8 +108,8 @@ ShellRoot {
                     Behavior on color { ColorAnimation { duration: 120 } }
                     Text { id: label; anchors.centerIn: parent; text: parent.modelData[0]; color: "white"; font { family: "Inter"; pixelSize: 13; weight: 500 } }
                     Accessible.role: Accessible.Button
-                    Accessible.name: modelData[0]
-                    MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: Quickshell.execDetached(["systemctl", parent.modelData[1]]) }
+                    Accessible.name: modelData[1] ? modelData[0] : "Keyboard " + modelData[0] + ", switch language"
+                    MouseArea { id: area; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: parent.modelData[1] ? Quickshell.execDetached(["systemctl", parent.modelData[1]]) : root.nextLayout() }
                 }
             }
         }

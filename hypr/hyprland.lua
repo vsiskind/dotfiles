@@ -224,7 +224,7 @@ hl.window_rule({ name = "satty", match = { class = "com.gabm.satty" }, float = t
 ---- Start
 
 hl.on("hyprland.start", function()
-    hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE HYPRLAND_INSTANCE_SIGNATURE DCONF_PROFILE PATH")
+    hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE HYPRLAND_INSTANCE_SIGNATURE DCONF_PROFILE QT_QPA_PLATFORMTHEME PATH")
     hl.exec_cmd(repo .. "/bin/rice-shell")
     hl.exec_cmd(repo .. "/bin/rice-sleep")
     hl.exec_cmd("wl-paste --type text --watch cliphist store")

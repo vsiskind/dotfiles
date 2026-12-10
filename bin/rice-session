@@ -3,7 +3,8 @@
 repo=$(dirname "$(dirname "$(readlink -f "$0")")")
 export PATH="$repo/bin:$PATH" RICE_REPO="$repo"
 export XDG_CURRENT_DESKTOP=Hyprland XDG_SESSION_DESKTOP=Hyprland XDG_SESSION_TYPE=wayland
-export QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=rhi ELECTRON_OZONE_PLATFORM_HINT=auto NIXOS_OZONE_WL=1
+# Qt windows (the password prompt, "not responding", the screen share picker) take the GTK colors, which follow the wallpaper
+export QT_QPA_PLATFORM=wayland QT_QUICK_BACKEND=rhi QT_QPA_PLATFORMTHEME=gtk3 ELECTRON_OZONE_PLATFORM_HINT=auto NIXOS_OZONE_WL=1
 export XCURSOR_SIZE=24
 # Keep our theme choices apart from another desktop's, such as Omarchy's
 export DCONF_PROFILE="$repo/theme/dconf-profile"

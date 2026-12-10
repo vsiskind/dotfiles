@@ -1,0 +1,53 @@
+# The boot screen: the desktop's colors, three dots breathing while the computer starts,
+# and the disk password in the login screen's pill. rice-theme --boot fills in @BG@ and draws the pictures.
+Window.SetBackgroundTopColor(@BG@);
+Window.SetBackgroundBottomColor(@BG@);
+cx = Window.GetX() + Window.GetWidth() / 2;
+cy = Window.GetY() + Window.GetHeight() / 2;
+
+dot = Image("dot.png");
+for (i = 0; i < 3; i++) {
+    dots[i] = Sprite(dot);
+    dots[i].SetPosition(cx - dot.GetWidth() / 2 + (i - 1) * 24, cy - dot.GetHeight() / 2, 1);
+}
+
+pill = Sprite(Image("pill.png"));
+pill.SetPosition(cx - pill.GetImage().GetWidth() / 2, cy - pill.GetImage().GetHeight() / 2, 2);
+pill.SetOpacity(0);
+hint = Sprite(Image("hint.png"));
+hint.SetPosition(cx - hint.GetImage().GetWidth() / 2, cy - hint.GetImage().GetHeight() / 2, 3);
+hint.SetOpacity(0);
+bullet = Image("bullet.png");
+for (i = 0; i < 20; i++) {
+    bullets[i] = Sprite(bullet);
+    bullets[i].SetOpacity(0);
+}
+asking = 0;
+t = 0;
+
+fun refresh() {
+    global.t = global.t + 1;
+    for (i = 0; i < 3; i++)
+        dots[i].SetOpacity((1 - global.asking) * (0.3 + 0.35 * (Math.Sin(global.t / 9 - i * 0.9) + 1)));
+}
+Plymouth.SetRefreshFunction(refresh);
+
+fun password(prompt, n) {
+    global.asking = 1;
+    pill.SetOpacity(1);
+    hint.SetOpacity(n == 0);
+    shown = Math.Min(n, 20);
+    for (i = 0; i < 20; i++) {
+        bullets[i].SetPosition(cx - shown * 7 + i * 14 + 7 - bullet.GetWidth() / 2, cy - bullet.GetHeight() / 2, 3);
+        bullets[i].SetOpacity(i < shown);
+    }
+}
+Plymouth.SetDisplayPasswordFunction(password);
+
+fun normal() {
+    global.asking = 0;
+    pill.SetOpacity(0);
+    hint.SetOpacity(0);
+    for (i = 0; i < 20; i++) bullets[i].SetOpacity(0);
+}
+Plymouth.SetDisplayNormalFunction(normal);
